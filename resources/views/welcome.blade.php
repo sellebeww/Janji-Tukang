@@ -13,7 +13,7 @@
 </head>
 <body>
 <header class="jt-hero">
-    <img class="jt-mark logo" src="{{ asset('img/logo-full.png') }}" alt="Janji Tukang" width="520" height="347">
+    <img class="jt-mark logo" src="{{ asset('img/logo-full-terang.png') }}" alt="Janji Tukang" width="520" height="347">
     <p class="lead">Catat lingkup kerja, harga, dan termin bersama tukang atau pemilik rumah. Kedua pihak konfirmasi lewat satu tautan, tanpa pasang aplikasi.</p>
     <div class="d-flex gap-2 justify-content-center flex-wrap">
         @auth

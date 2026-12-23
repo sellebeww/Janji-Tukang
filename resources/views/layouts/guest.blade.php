@@ -18,7 +18,7 @@
         <div class="jt-auth">
             <div style="width: 100%; max-width: 420px;">
                 <a href="/" aria-label="Janji Tukang">
-                    <img class="jt-mark logo" src="{{ asset('img/logo-full.png') }}" alt="Janji Tukang" width="240" height="160">
+                    <img class="jt-mark logo" src="{{ asset('img/logo-full-terang.png') }}" alt="Janji Tukang" width="240" height="160">
                 </a>
                 <div class="panel">
                     {{ $slot }}
