@@ -88,3 +88,13 @@ Format: tanggal, keputusan, alasan.
 - **Kesepakatan menjadi `selesai` juga saat addendum** menyisakan termin yang semuanya sudah selesai. Termin dan bukti tetap tampil setelah selesai.
 - **Kunci basis data:** operasi termin mengunci kesepakatan lebih dulu, lalu termin. Dua konfirmasi yang masuk bersamaan tidak lagi bisa membuat termin tertahan di `bukti_lengkap`.
 - **Hapus akun:** draf ikut terhapus. Akun dengan kesepakatan yang sudah diajukan ditolak, karena catatan itu milik dua pihak.
+
+## 2026-12-23 Verifikasi pihak lawan dan sisa pekerjaan
+- **OTP lewat email, bukan SMS atau WhatsApp.** Tanpa biaya per pesan dan memakai mailer yang sudah ada untuk lupa kata sandi. Email tetap opsional karena tidak semua tukang memakainya; kesepakatan tanpa email ditandai "Identitas tidak diverifikasi".
+- **Kode juga wajib untuk menolak**, supaya pembuat tidak bisa mencatat penolakan atas nama pihak lawan. Salah ketik email diperbaiki dari halaman kesepakatan, bukan dengan melewati kode.
+- **Email kode dikirim langsung, tidak diantrekan**, supaya kode mentah tidak tersimpan di tabel `jobs`.
+- **Draf AI memakai structured outputs.** Kode lama membaca blok pertama jawaban, padahal model yang bernalar mengirim blok `thinking` lebih dulu, dan `max_tokens` 1500 ikut terpakai untuk bernalar. Jawaban dengan `stop_reason` selain `end_turn` sekarang ditolak.
+- **[SPEC.md](SPEC.md) disusun ulang dari kode dan tes.** Ini menggantikan catatan "tidak ada di repo" di Fase 2 sampai 5.
+- **Panduan Railway diuji di CI** (`railway-image.yml`): image dibangun dengan Railpack dan dijalankan bersama MySQL.
+- **Vite 8.4.5 dan ws 8.23.4** menutup dua advisory (GHSA-p4f5-76q4-ffq7, GHSA-37g9-w4hg-h9qr) yang baru terlihat setelah `npm audit` jalan di CI. Keduanya paket pengembangan, tidak ikut dilayani ke pengguna.
+- **Logo untuk latar gelap** ada di `public/img/logo-full-terang.png`. `logo-full.png` tetap untuk latar terang.

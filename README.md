@@ -12,7 +12,7 @@ Catatan kesepakatan kerja renovasi kecil antara pemilik rumah dan tukang atau ma
 ![Vite](https://img.shields.io/badge/Vite-8-111113?style=flat-square&logo=vite&logoColor=F59E0B)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3-111113?style=flat-square&logo=tailwindcss&logoColor=F59E0B)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-111113?style=flat-square&logo=bootstrap&logoColor=F59E0B)
-![Pest](https://img.shields.io/badge/Pest-148%20uji-F59E0B?style=flat-square&labelColor=111113)
+![Pest](https://img.shields.io/badge/Pest-164%20uji-F59E0B?style=flat-square&labelColor=111113)
 ![Pihak lawan](https://img.shields.io/badge/pihak%20lawan-tanpa%20akun-16A34A?style=flat-square&labelColor=111113)
 
 **[Masalah](#masalah)** · **[Tampilan](#tampilan)** · **[Fitur](#fitur-utama)** · **[Alur](#alur)** · **[Demo lokal](#demo-lokal)** · **[Deploy](#deploy)** · **[Arsitektur](#arsitektur-singkat)** · **[Batasan](#batasan)**
@@ -53,6 +53,7 @@ Dirancang mobile-first karena pemakainya kebanyakan membuka dari ponsel. Palet d
 
 - **Wizard 3 langkah**: lingkup, harga, termin. Atau tulis cerita bebas, lalu tinjau draf yang dihasilkan (mode `manual` atau `llm`).
 - **Persetujuan lewat tautan WhatsApp**: pihak lawan menerima tautan bertanda tangan, tanpa akun, lalu menyetujui atau meminta perubahan disertai catatan. Tautan dipakai sekali dan punya masa berlaku.
+- **Kode email untuk pihak lawan** (opsional): bila emailnya diisi, tautan saja tidak cukup. Pihak lawan memasukkan kode yang hanya dikirim ke emailnya, jadi pembuat tidak bisa menyetujui sendiri dengan tautan itu.
 - **Versi append-only berantai hash**: versi lama tidak pernah disunting. Setiap perubahan adalah **addendum** (versi baru) yang juga perlu disetujui kedua pihak.
 - **Termin dan bukti foto**: tiap termin butuh foto sebelum dan sesudah. Foto dibuat ulang tanpa EXIF (lokasi tidak bocor) dan terkunci setelah konfirmasi pertama.
 - **Konfirmasi dua pihak**: termin selesai hanya bila pemilik dan tukang sama-sama konfirmasi. Waktu dan jejak tercatat di server.
@@ -129,12 +130,18 @@ Ada di `config/janji.php`.
 | `TRUSTED_PROXIES` | kosong | Proxy yang dipercaya (`config/trustedproxy.php`). Isi `REMOTE_ADDR` hanya bila aplikasi selalu di belakang proxy |
 | `ANTHROPIC_API_KEY`, `JANJI_LLM_MODEL` | kosong, `claude-sonnet-5-5` | Dipakai hanya bila `JANJI_DRAFTER=llm`. Tanpa kunci, draf jatuh ke `manual` |
 
+Draf AI belum pernah diuji dengan kunci API sungguhan. Setelah mengisi kunci di `.env`, cek dengan perintah ini. Setiap panggilan ditagih ke akun Anthropic Anda.
+
+```bash
+php artisan tinker --execute 'dump((new App\Drafting\LlmDrafter)->draft("Pasang keramik kamar mandi 6 m2, total 3,5 juta, DP 1 juta."));'
+```
+
 ## Deploy
 
-Belum ada demo publik. Ganti `<domain-anda>` dengan domain milik Anda. Langkah Railway dan Render disusun dari dokumentasi resmi masing-masing dan belum pernah dijalankan untuk proyek ini.
+Belum ada demo publik. Ganti `<domain-anda>` dengan domain milik Anda. Image Railway dibangun dan dijalankan di CI (lihat [Railway](#railway)), tetapi belum pernah dipasang di akun Railway sungguhan. Catatan Render disusun dari dokumentasi resminya.
 
 > [!IMPORTANT]
-> Jalankan `composer audit` sebelum membuka aplikasi ke publik, dan baca daftar wajib produksi di [docs/SECURITY.md](docs/SECURITY.md).
+> CI menjalankan `composer audit` dan `npm audit` di setiap push. Pastikan keduanya hijau sebelum membuka aplikasi ke publik, dan baca daftar wajib produksi di [docs/SECURITY.md](docs/SECURITY.md).
 
 Yang dibutuhkan di semua tempat:
 
@@ -152,6 +159,12 @@ APP_URL=https://<domain-anda>
 APP_LOCALE=id
 DB_CONNECTION=mysql
 SESSION_SECURE_COOKIE=true
+MAIL_MAILER=smtp                # wajib: kode konfirmasi dan lupa kata sandi dikirim lewat email
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=
 ```
 
 ### VPS (Nginx + PHP-FPM)
@@ -212,6 +225,11 @@ Biarkan `TRUSTED_PROXIES` kosong bila Nginx menerima pengunjung langsung. Untuk 
 ### Railway
 
 Railway membangun proyek Laravel dengan [Railpack](https://railpack.com/languages/php). Migrasi dan `optimize` dijalankan setiap kali aplikasi mulai.
+
+Workflow [`railway-image.yml`](.github/workflows/railway-image.yml) membangun image dengan Railpack dan variabel di bawah, menjalankannya bersama MySQL, lalu memeriksa halaman, aset, ekstensi PHP, penyimpanan foto, dan jadwal pengingat. Domain, volume, dan proxy Railway sendiri belum diuji.
+
+> [!WARNING]
+> Paket Free, Trial, dan Hobby [memblokir SMTP](https://docs.railway.com/networking/outbound-networking). Di paket itu pakai layanan email dengan API HTTPS, misalnya Resend: jalankan `composer require resend/resend-php`, commit, lalu isi `MAIL_MAILER=resend` dan `RESEND_API_KEY`.
 
 1. Buat proyek dari repo GitHub ini, lalu tambahkan layanan MySQL.
 2. Di layanan aplikasi, isi variabel di atas, ditambah:
@@ -278,19 +296,18 @@ Gerak (muncul bertahap, tombol berputar saat kirim) otomatis mati bila pengguna 
 php artisan test
 ```
 
-148 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
+164 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
 
 ## Keputusan
 
-Lengkap di [docs/DECISIONS.md](docs/DECISIONS.md). Keamanan tautan dan foto: [docs/SECURITY.md](docs/SECURITY.md). Ringkas: versi append-only + hash; status versi diturunkan dari konfirmasi; versi berlaku = tertinggi yang disetujui kedua pihak; foto dibuat ulang tanpa EXIF; tautan hanya tampil sekali; pengingat tidak otomatis terkirim.
+Aturan yang tidak boleh dilanggar (I1 sampai I8) ada di [docs/SPEC.md](docs/SPEC.md). Keputusan lengkap di [docs/DECISIONS.md](docs/DECISIONS.md). Keamanan tautan dan foto: [docs/SECURITY.md](docs/SECURITY.md). Ringkas: versi append-only + hash; status versi diturunkan dari konfirmasi; versi berlaku = tertinggi yang disetujui kedua pihak; foto dibuat ulang tanpa EXIF; tautan hanya tampil sekali; pengingat tidak otomatis terkirim.
 
 ## Batasan
 
-- **I7:** definisinya ada di `docs/SPEC.md`, yang tidak ada di repo. Isi bagian ini dari spec asli; jangan dianggap sudah dicakup.
 - Hash mendeteksi, tidak mencegah, perubahan lewat SQL mentah (tidak ada trigger DB).
 - Kode versi adalah penanda integritas internal, bukan tanda tangan elektronik.
 - Pengingat butuh pembuat menekan tombol. Driver `sms`/`whatsapp_api` hanya kerangka, nonaktif, belum ada klien.
-- Pembuat kesepakatan tahu tautan pihak lawan, jadi identitas pihak lawan tidak terverifikasi. Lihat [docs/SECURITY.md](docs/SECURITY.md).
+- Kode email membuktikan penguasaan alamat email, bukan identitas orangnya, dan email itu diisi pembuat. Tanpa email, identitas pihak lawan tidak diverifikasi dan riwayat menandainya. Lihat [docs/SECURITY.md](docs/SECURITY.md).
 - Akun yang punya kesepakatan yang sudah diajukan tidak bisa dihapus, karena catatannya milik dua pihak.
 
 ## Author & License
