@@ -74,3 +74,8 @@ Format: tanggal, keputusan, alasan.
 - **Draf tidak pernah tersimpan otomatis:** `POST /kesepakatan/draf` hanya menampilkan formulir tinjauan. Penyimpanan butuh `POST /kesepakatan/draf/simpan` yang memakai validasi wizard (`InstallmentRows`, jumlah termin = total) dan membuat kesepakatan berstatus `draft`.
 - **Transcriber:** interface + `FakeTranscriber` saja, belum dihubungkan ke UI.
 - Model LLM default `claude-sonnet-5-5` (`JANJI_LLM_MODEL`). Belum diuji ke API sungguhan.
+
+## 2026-12-23 Keamanan tautan dan foto
+- **Tautan baru mencabut tautan lama** untuk tujuan dan target yang sama. Ini menggantikan keputusan Fase 2 dan item "belum dikerjakan" di Fase 3.
+- **Sesi selalu dienkripsi** (`config/session.php`, bukan lewat env), karena sesi menyimpan URL terakhir termasuk token.
+- Rincian dan risiko tersisa: [SECURITY.md](SECURITY.md).

@@ -146,11 +146,11 @@ Gerak (muncul bertahap, tombol berputar saat kirim) otomatis mati bila pengguna 
 php artisan test
 ```
 
-102 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
+118 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
 
 ## Keputusan
 
-Lengkap di [docs/DECISIONS.md](docs/DECISIONS.md). Ringkas: versi append-only + hash; status versi diturunkan dari konfirmasi; versi berlaku = tertinggi yang disetujui kedua pihak; foto dibuat ulang tanpa EXIF; tautan hanya tampil sekali; pengingat tidak otomatis terkirim.
+Lengkap di [docs/DECISIONS.md](docs/DECISIONS.md). Keamanan tautan dan foto: [docs/SECURITY.md](docs/SECURITY.md). Ringkas: versi append-only + hash; status versi diturunkan dari konfirmasi; versi berlaku = tertinggi yang disetujui kedua pihak; foto dibuat ulang tanpa EXIF; tautan hanya tampil sekali; pengingat tidak otomatis terkirim.
 
 ## Batasan
 
