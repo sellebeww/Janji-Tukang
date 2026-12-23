@@ -12,7 +12,7 @@ Catatan kesepakatan kerja renovasi kecil antara pemilik rumah dan tukang atau ma
 ![Vite](https://img.shields.io/badge/Vite-8-111113?style=flat-square&logo=vite&logoColor=F59E0B)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3-111113?style=flat-square&logo=tailwindcss&logoColor=F59E0B)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-111113?style=flat-square&logo=bootstrap&logoColor=F59E0B)
-![Pest](https://img.shields.io/badge/Pest-122%20uji-F59E0B?style=flat-square&labelColor=111113)
+![Pest](https://img.shields.io/badge/Pest-148%20uji-F59E0B?style=flat-square&labelColor=111113)
 ![Pihak lawan](https://img.shields.io/badge/pihak%20lawan-tanpa%20akun-16A34A?style=flat-square&labelColor=111113)
 
 **[Masalah](#masalah)** · **[Tampilan](#tampilan)** · **[Fitur](#fitur-utama)** · **[Alur](#alur)** · **[Demo lokal](#demo-lokal)** · **[Deploy](#deploy)** · **[Arsitektur](#arsitektur-singkat)** · **[Batasan](#batasan)**
@@ -52,7 +52,7 @@ Dirancang mobile-first karena pemakainya kebanyakan membuka dari ponsel. Palet d
 ## Fitur utama
 
 - **Wizard 3 langkah**: lingkup, harga, termin. Atau tulis cerita bebas, lalu tinjau draf yang dihasilkan (mode `manual` atau `llm`).
-- **Persetujuan lewat tautan WhatsApp**: pihak lawan menerima tautan bertanda tangan, tanpa akun, lalu menyetujui atau meminta perubahan. Tautan dipakai sekali dan punya masa berlaku.
+- **Persetujuan lewat tautan WhatsApp**: pihak lawan menerima tautan bertanda tangan, tanpa akun, lalu menyetujui atau meminta perubahan disertai catatan. Tautan dipakai sekali dan punya masa berlaku.
 - **Versi append-only berantai hash**: versi lama tidak pernah disunting. Setiap perubahan adalah **addendum** (versi baru) yang juga perlu disetujui kedua pihak.
 - **Termin dan bukti foto**: tiap termin butuh foto sebelum dan sesudah. Foto dibuat ulang tanpa EXIF (lokasi tidak bocor) dan terkunci setelah konfirmasi pertama.
 - **Konfirmasi dua pihak**: termin selesai hanya bila pemilik dan tukang sama-sama konfirmasi. Waktu dan jejak tercatat di server.
@@ -133,8 +133,8 @@ Ada di `config/janji.php`.
 
 Belum ada demo publik. Ganti `<domain-anda>` dengan domain milik Anda. Langkah Railway dan Render disusun dari dokumentasi resmi masing-masing dan belum pernah dijalankan untuk proyek ini.
 
-> [!WARNING]
-> `composer audit` masih melaporkan advisory pada paket di `composer.lock`. Perbarui paket dan jalankan ulang tes sebelum membuka aplikasi ke publik. Rinciannya, beserta daftar wajib produksi, ada di [docs/SECURITY.md](docs/SECURITY.md).
+> [!IMPORTANT]
+> Jalankan `composer audit` sebelum membuka aplikasi ke publik, dan baca daftar wajib produksi di [docs/SECURITY.md](docs/SECURITY.md).
 
 Yang dibutuhkan di semua tempat:
 
@@ -262,10 +262,12 @@ erDiagram
 
 | Bagian | Teknologi | Berkas |
 |---|---|---|
-| Halaman aplikasi dan pihak lawan | Blade + Bootstrap 5 (CDN) | `resources/views/layouts/janji.blade.php` |
+| Halaman aplikasi dan pihak lawan | Blade + Bootstrap 5 (di-vendor di `public/vendor`) | `resources/views/layouts/janji.blade.php` |
 | Login, daftar, profil | Blade + Tailwind via Vite (bawaan Breeze) | `layouts/guest.blade.php`, `layouts/app.blade.php` |
 | Tema merek (warna, tombol, kartu, gerak) | CSS biasa tanpa build | `public/css/janji.css` |
 | Timeline termin | React 18 UMD di-vendor, dengan fallback Blade tanpa JS | `public/js/timeline.js` |
+| Teks Indonesia untuk login, validasi, dan email | Berkas bahasa Laravel | `lang/id.json`, `lang/id/` |
+| Font Plus Jakarta Sans | WOFF2 di-vendor (lisensi OFL) | `public/vendor/plus-jakarta-sans/` |
 | Logo | PNG | `public/img/` |
 
 Gerak (muncul bertahap, tombol berputar saat kirim) otomatis mati bila pengguna memilih *reduced motion*.
@@ -276,7 +278,7 @@ Gerak (muncul bertahap, tombol berputar saat kirim) otomatis mati bila pengguna 
 php artisan test
 ```
 
-122 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
+148 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
 
 ## Keputusan
 
@@ -288,8 +290,8 @@ Lengkap di [docs/DECISIONS.md](docs/DECISIONS.md). Keamanan tautan dan foto: [do
 - Hash mendeteksi, tidak mencegah, perubahan lewat SQL mentah (tidak ada trigger DB).
 - Kode versi adalah penanda integritas internal, bukan tanda tangan elektronik.
 - Pengingat butuh pembuat menekan tombol. Driver `sms`/`whatsapp_api` hanya kerangka, nonaktif, belum ada klien.
-- Bootstrap masih dimuat dari CDN (dikunci dengan SRI), jadi halaman aplikasi dan halaman pihak lawan butuh internet.
-- Teks bawaan Breeze (form login dan daftar) masih berbahasa Inggris.
+- Pembuat kesepakatan tahu tautan pihak lawan, jadi identitas pihak lawan tidak terverifikasi. Lihat [docs/SECURITY.md](docs/SECURITY.md).
+- Akun yang punya kesepakatan yang sudah diajukan tidak bisa dihapus, karena catatannya milik dua pihak.
 
 ## Author & License
 

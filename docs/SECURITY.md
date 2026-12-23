@@ -13,6 +13,7 @@ Ditinjau 2026-12-23. Pihak lawan tidak punya akun, jadi **siapa pun yang memegan
 | Lingkup | Satu token untuk satu tujuan dan satu target. | `ConfirmationLink::resolve` |
 | Pencabutan | Membuat tautan baru mematikan tautan lama untuk target yang sama. Salah kirim? Buat tautan baru. | `ConfirmationLink::issue` |
 | Rate limit | Halaman konfirmasi 10/menit per IP (`JANJI_RATE_PER_MINUTE`), foto 60/menit. Tanda tangan salah ikut dihitung. | `AppServiceProvider`, `routes/web.php` |
+| Aset | Semua CSS, font, dan JavaScript dilayani dari server sendiri. Tidak ada permintaan ke pihak ketiga. | `public/vendor` |
 | Header | `no-store`, `no-referrer`, `noindex`, `X-Frame-Options: DENY`. | `KonfirmasiController::noStore` |
 | Penyimpanan sementara | Sesi dan job notifikasi dienkripsi karena bisa memuat URL lengkap. | `config/session.php`, `SendNotification` |
 
@@ -29,15 +30,15 @@ Ditinjau 2026-12-23. Pihak lawan tidak punya akun, jadi **siapa pun yang memegan
 - Kesepakatan, termin, foto, dan pengingat diperiksa lewat `AgreementPolicy`. Bukan pemilik mendapat 404.
 - Pihak lawan hanya bisa membuka foto dari termin target tokennya, selama token berlaku dan belum dipakai.
 - URL memakai ULID, bukan id berurutan.
+- Login dibatasi 5 percobaan. Daftar, lupa kata sandi, ganti kata sandi lewat email, dan konfirmasi kata sandi dibatasi 6 kali per menit. Pembuatan draf 10 kali per menit.
 
 ## Risiko yang tersisa
 
 1. **Pembuat kesepakatan mengetahui tautannya.** Ia secara teknis bisa membuka tautan itu dan menyetujui atas nama pihak lawan. IP dan user agent dicatat, tetapi itu bukan bukti identitas. Menutup celah ini butuh verifikasi nomor pihak lawan, misalnya OTP.
 2. **Tautan yang diteruskan tetap berlaku** sampai dipakai, kedaluwarsa, atau dicabut.
-3. **Dependensi punya advisory.** Pada 2026-12-23 `composer audit` melaporkan 73 advisory di 12 paket, termasuk bypass kedaluwarsa signed URL (`laravel/framework` sebelum 13.41.0) dan unggahan yang bisa menunjuk file server (`symfony/http-foundation`). Kedaluwarsa di database tetap berlaku walau yang di URL dilewati. Paket belum diperbarui.
-4. **Token ada di path URL**, jadi bisa tercatat di access log web server atau proxy.
-5. **Pendaftaran dan lupa password belum punya rate limit di rute.** Login sudah dibatasi 5 percobaan.
-6. **Halaman memuat font dari `fonts.bunny.net`.** CSS Bootstrap dari CDN sudah dikunci dengan SRI, CSS font belum.
+3. **Token ada di path URL**, jadi bisa tercatat di access log web server atau proxy.
+
+Pada 2026-12-23 paket diperbarui dan `composer audit` tidak melaporkan advisory. Jalankan ulang secara berkala.
 
 ## Wajib saat produksi
 

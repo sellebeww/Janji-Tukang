@@ -79,3 +79,12 @@ Format: tanggal, keputusan, alasan.
 - **Tautan baru mencabut tautan lama** untuk tujuan dan target yang sama. Ini menggantikan keputusan Fase 2 dan item "belum dikerjakan" di Fase 3.
 - **Sesi selalu dienkripsi** (`config/session.php`, bukan lewat env), karena sesi menyimpan URL terakhir termasuk token.
 - Rincian dan risiko tersisa: [SECURITY.md](SECURITY.md).
+
+## 2026-12-23 Perbaikan menyeluruh
+- **Bootstrap 5.3.3 dan font Plus Jakarta Sans di-vendor ke `public/vendor`.** Menggantikan CDN dari Fase 2. Halaman pihak lawan tidak lagi bergantung pada situs lain.
+- **Teks Breeze, validasi, dan email memakai `lang/id`.** Ditulis sendiri, tanpa paket tambahan. Hanya aturan validasi yang dipakai aplikasi yang diterjemahkan.
+- **Catatan pihak lawan** (`version_confirmations.note`, opsional) disimpan hanya saat meminta perubahan. Menutup item "alasan penolakan belum ada" di Fase 2 dan 4.
+- **Addendum mengatur ulang pengingat:** pengingat dihapus untuk termin yang dibuang atau jatuh temponya berubah. Sebelumnya membuang termin yang sudah punya pengingat gagal dengan galat server.
+- **Kesepakatan menjadi `selesai` juga saat addendum** menyisakan termin yang semuanya sudah selesai. Termin dan bukti tetap tampil setelah selesai.
+- **Kunci basis data:** operasi termin mengunci kesepakatan lebih dulu, lalu termin. Dua konfirmasi yang masuk bersamaan tidak lagi bisa membuat termin tertahan di `bukti_lengkap`.
+- **Hapus akun:** draf ikut terhapus. Akun dengan kesepakatan yang sudah diajukan ditolak, karena catatan itu milik dua pihak.
