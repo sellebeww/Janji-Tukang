@@ -10,10 +10,13 @@ use App\Transcription\FakeTranscriber;
 use App\Transcription\Transcriber;
 use Illuminate\Support\Facades\Http;
 
-function f6Llm(string $text): void
+function f6Llm(string $text, string $stopReason = 'end_turn'): void
 {
     config(['janji.drafter' => 'llm', 'janji.llm.api_key' => 'k']);
-    Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => $text]]])]);
+    Http::fake(['api.anthropic.com/*' => Http::response([
+        'stop_reason' => $stopReason,
+        'content' => [['type' => 'thinking', 'thinking' => '', 'signature' => 'x'], ['type' => 'text', 'text' => $text]],
+    ])]);
 }
 
 it('driver default manual; llm tanpa kunci jatuh ke manual', function () {
@@ -41,6 +44,13 @@ it('keluaran llm tidak valid ditolak, tidak ada draf, tidak ada data tersimpan',
         ->assertSessionHasErrors('story');
     expect(Agreement::count())->toBe(0);
 })->with(['bukan json', '{"title":"a"}', '{"title":"a","scope":"b","installments":[{"title":"t","amount":-5}]}']);
+
+it('jawaban yang terpotong atau ditolak model tidak menjadi draf', function (string $stopReason) {
+    f6Llm('{"title":"a","scope":"b","total_amount":null,"installments":[]}', $stopReason);
+
+    $this->actingAs(User::factory()->create())->post(route('draft.generate'), ['story' => 'x'])
+        ->assertSessionHasErrors('story');
+})->with(['max_tokens', 'refusal', 'schema_enforcement_failed']);
 
 it('parse menolak jumlah termin lebih dari 6', function () {
     $rows = array_fill(0, 7, ['title' => 't', 'amount' => 1, 'due_date' => null]);
