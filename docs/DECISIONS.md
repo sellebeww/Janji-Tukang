@@ -98,3 +98,5 @@ Format: tanggal, keputusan, alasan.
 - **Panduan Railway diuji di CI** (`railway-image.yml`): image dibangun dengan Railpack dan dijalankan bersama MySQL.
 - **Vite 8.4.5 dan ws 8.23.4** menutup dua advisory (GHSA-p4f5-76q4-ffq7, GHSA-37g9-w4hg-h9qr) yang baru terlihat setelah `npm audit` jalan di CI. Keduanya paket pengembangan, tidak ikut dilayani ke pengguna.
 - **Logo untuk latar gelap** ada di `public/img/logo-full-terang.png`. `logo-full.png` tetap untuk latar terang.
+- **Tautan kedaluwarsa menampilkan halaman sendiri (410), bukan "403 Invalid signature".** Tanda tangan URL dan token kedaluwarsa bersamaan, jadi middleware `signed` selalu menolak lebih dulu dan halaman yang sudah ada tidak pernah tampil. Tautan yang dirusak tetap 403.
+- **`resend/resend-php` ditambahkan** karena paket murah Railway memblokir SMTP, sedangkan kode konfirmasi dan lupa kata sandi butuh email.

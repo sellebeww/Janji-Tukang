@@ -229,7 +229,7 @@ Railway membangun proyek Laravel dengan [Railpack](https://railpack.com/language
 Workflow [`railway-image.yml`](.github/workflows/railway-image.yml) membangun image dengan Railpack dan variabel di bawah, menjalankannya bersama MySQL, lalu memeriksa halaman, aset, ekstensi PHP, penyimpanan foto, dan jadwal pengingat. Domain, volume, dan proxy Railway sendiri belum diuji.
 
 > [!WARNING]
-> Paket Free, Trial, dan Hobby [memblokir SMTP](https://docs.railway.com/networking/outbound-networking). Di paket itu pakai layanan email dengan API HTTPS, misalnya Resend: jalankan `composer require resend/resend-php`, commit, lalu isi `MAIL_MAILER=resend` dan `RESEND_API_KEY`.
+> Paket Free, Trial, dan Hobby [memblokir SMTP](https://docs.railway.com/networking/outbound-networking). Di paket itu pakai layanan email dengan API HTTPS, misalnya Resend. Paketnya sudah terpasang: verifikasi domain pengirim di Resend, lalu isi `MAIL_MAILER=resend`, `RESEND_API_KEY`, dan `MAIL_FROM_ADDRESS` dengan alamat di domain itu. `MAIL_HOST` dan kawan-kawannya tidak perlu.
 
 1. Buat proyek dari repo GitHub ini, lalu tambahkan layanan MySQL.
 2. Di layanan aplikasi, isi variabel di atas, ditambah:
