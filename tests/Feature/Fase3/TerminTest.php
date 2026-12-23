@@ -5,6 +5,7 @@ use App\Models\TerminConfirmation;
 use App\Models\TerminPhoto;
 use App\Models\User;
 use App\Services\ConfirmationLink;
+use App\Services\TerminFlow;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -219,7 +220,7 @@ it('endpoint timeline memberi data termin tanpa path penyimpanan', function () {
 it('kesepakatan menjadi selesai hanya setelah semua termin selesai', function () {
     [, $a] = f3Aktif();
     [$t1, $t2] = $a->termins()->get()->all();
-    $flow = app(App\Services\TerminFlow::class);
+    $flow = app(TerminFlow::class);
     foreach ([$t1, $t2] as $i => $t) {
         $t->update(['status' => 'bukti_lengkap']);
         $flow->confirm($t, 'pemilik', null, null);

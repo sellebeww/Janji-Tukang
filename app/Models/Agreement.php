@@ -84,6 +84,7 @@ class Agreement extends Model
                 $v->id === $last->id => 'menunggu',
                 default => 'digantikan',
             };
+
             return ['version' => $v, 'status' => $status];
         })->all();
     }

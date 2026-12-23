@@ -2,15 +2,15 @@
 
 namespace App\Providers;
 
-use App\Notifiers\ConfirmationNotifier;
 use App\Drafting\AgreementDrafter;
 use App\Drafting\LlmDrafter;
 use App\Drafting\ManualDrafter;
+use App\Notifiers\ConfirmationNotifier;
 use App\Notifiers\LogNotifier;
 use App\Notifiers\QueuedNotifier;
+use App\Notifiers\WaLinkNotifier;
 use App\Transcription\FakeTranscriber;
 use App\Transcription\Transcriber;
-use App\Notifiers\WaLinkNotifier;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;

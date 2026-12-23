@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ReminderLog;
 use App\Models\Termin;
+use Illuminate\Support\Str;
 
 class ReminderService
 {
@@ -18,7 +19,7 @@ class ReminderService
             ->whereDate('due_date', '<=', $today->copy()->addDays(config('janji.reminder_days_before')))
             ->each(function (Termin $t) use ($today, &$new) {
                 $new += ReminderLog::insertOrIgnore([
-                    'ulid' => (string) \Illuminate\Support\Str::ulid(),
+                    'ulid' => (string) Str::ulid(),
                     'termin_id' => $t->id,
                     'kind' => $t->due_date->lt($today) ? 'lewat' : 'jelang',
                     'created_at' => now(),

@@ -1,12 +1,12 @@
 <?php
 
 use App\Exceptions\LinkException;
-use App\Models\Agreement;
 use App\Models\ConfirmationToken;
 use App\Models\User;
 use App\Models\VersionConfirmation;
 use App\Services\ConfirmationLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 
 require_once __DIR__.'/Helpers.php';
 
@@ -44,7 +44,7 @@ it('menolak signature yang dirusak', function () {
 
 it('menolak token lain meski signature URL-nya valid', function () {
     [$a, $v] = f2Submitted();
-    $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('konfirmasi.show', now()->addDay(), ['token' => 'tidak-ada-di-db']);
+    $url = URL::temporarySignedRoute('konfirmasi.show', now()->addDay(), ['token' => 'tidak-ada-di-db']);
 
     $this->get($url)->assertNotFound();
 });
@@ -112,8 +112,12 @@ it('dua pemakaian berurutan token yang sama lewat service: kedua gagal', functio
     $raw = basename(parse_url(f2Url($v->id), PHP_URL_PATH));
     $n = 0;
 
-    $links->consume($raw, ConfirmationLink::KONFIRMASI_VERSI, function () use (&$n) { $n++; });
-    expect(fn () => $links->consume($raw, ConfirmationLink::KONFIRMASI_VERSI, function () use (&$n) { $n++; }))
+    $links->consume($raw, ConfirmationLink::KONFIRMASI_VERSI, function () use (&$n) {
+        $n++;
+    });
+    expect(fn () => $links->consume($raw, ConfirmationLink::KONFIRMASI_VERSI, function () use (&$n) {
+        $n++;
+    }))
         ->toThrow(LinkException::class);
     expect($n)->toBe(1);
 });

@@ -2,6 +2,7 @@
 
 use App\Models\Agreement;
 use App\Models\AgreementVersion;
+use App\Models\TerminConfirmation;
 use App\Models\User;
 use App\Models\VersionConfirmation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,7 +117,7 @@ it('hanya usulan terbaru yang bisa dikonfirmasi; usulan baru menggantikan yang l
 it('menolak perubahan yang menyentuh termin yang sudah dikonfirmasi', function () {
     [$owner, $a] = f4Aktif();
     $t = $a->termins()->first();
-    \App\Models\TerminConfirmation::create(['termin_id' => $t->id, 'party' => 'pemilik']);
+    TerminConfirmation::create(['termin_id' => $t->id, 'party' => 'pemilik']);
 
     $ubah = f4Form(['total_amount' => '1.500.000', 'termin' => [
         ['title' => 'Uang muka', 'amount' => '600.000', 'due_date' => '2026-11-20'],
@@ -157,7 +158,7 @@ it('rantai hash tetap valid setelah addendum dan menangkap perubahan', function 
         ->and($chain[1]->previous_hash)->toBe($chain[0]->content_hash)
         ->and($chain[2]->previous_hash)->toBe($chain[1]->content_hash);
 
-    \DB::table('agreement_versions')->where('id', $v2->id)->update(['total_amount' => 1]);
+    DB::table('agreement_versions')->where('id', $v2->id)->update(['total_amount' => 1]);
     expect($a->versions()->get()->map->hashIsValid()->all())->toBe([true, false, true]);
 });
 
