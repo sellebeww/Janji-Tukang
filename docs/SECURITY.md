@@ -43,8 +43,8 @@ Ditinjau 2026-12-23. Pihak lawan tidak punya akun, jadi **siapa pun yang memegan
 
 - `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, dan `SESSION_SECURE_COOKIE=true`.
 - Jaga `APP_KEY`. Bila bocor, tanda tangan URL bisa dipalsukan. Bila diganti, tautan yang beredar mati.
-- Di belakang proxy, atur `trustProxies` di `bootstrap/app.php` hanya untuk IP proxy itu. Tanpa ini semua pengunjung berbagi satu jatah rate limit dan IP yang tercatat adalah IP proxy.
-- Samarkan path `/k/` di access log.
+- Di belakang proxy, isi `TRUSTED_PROXIES` (`config/trustedproxy.php`) dengan IP proxy itu, atau `REMOTE_ADDR` bila aplikasi hanya bisa dicapai lewat proxy. Tanpa ini semua pengunjung berbagi satu jatah rate limit dan IP yang tercatat adalah IP proxy. Jangan isi `*`: IP pengunjung jadi bisa dipalsukan lewat `X-Forwarded-For`. `X-Forwarded-Host` sengaja tidak dipercaya.
+- Samarkan path `/k/` di access log (contoh Nginx ada di README).
 - Jangan pakai `JANJI_NOTIFIER=log`: driver itu menulis tautan lengkap dan nomor telepon ke log.
 - Atur `upload_max_filesize` minimal 10M dan `post_max_size` sedikit lebih besar. Bila PHP memakai GD bawaan (bundled), siapkan `memory_limit` 256M, karena foto 30 megapiksel butuh sekitar 120 MB saat dibuka.
 
