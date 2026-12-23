@@ -108,3 +108,4 @@ Format: tanggal, keputusan, alasan.
 - **Status di database tetap `bukti_lengkap`.** Label "Belum sesuai" diturunkan dari putaran dan hilang saat termin ditutup berdua. Catatannya tetap tampil.
 - **Termin yang belum sesuai bisa diubah lewat addendum** (misalnya potongan harga), tetapi tidak bisa dihapus karena sudah punya foto.
 - **Rollback migrasi gagal** bila sudah ada lebih dari satu putaran, supaya catatan tidak terbuang.
+- **Pembuat dikabari lewat email setiap pihak lawan menjawab** (kesepakatan, addendum, termin). Dikirim dengan `defer()` setelah halaman tampil, tanpa queue worker; kegagalan masuk log dan tidak dicoba ulang. Isi catatan tidak ikut karena email akun belum tentu terverifikasi.

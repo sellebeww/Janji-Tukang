@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\LinkException;
+use App\Mail\JawabanPihakLawan;
 use App\Models\Agreement;
 use App\Models\AgreementVersion;
 use App\Models\ConfirmationToken;
@@ -14,6 +15,7 @@ use App\Services\TerminFlow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -67,16 +69,26 @@ class KonfirmasiController extends Controller
 
         try {
             $email = $this->verifyCounterparty($request, $links->resolve($token, ConfirmationLink::KONFIRMASI_VERSI), $links);
-            $addendum = $links->consume($token, ConfirmationLink::KONFIRMASI_VERSI, function ($t) use ($flow, $data, $request, $email) {
+            $version = $links->consume($token, ConfirmationLink::KONFIRMASI_VERSI, function ($t) use ($flow, $data, $request, $email) {
                 $flow->counterpartyDecides($t, $data['decision'], $request->ip(), $request->userAgent(), $data['note'] ?? null, $email);
 
-                return AgreementVersion::find($t->target_id)->kind === 'addendum';
+                return AgreementVersion::findOrFail($t->target_id);
             });
         } catch (LinkException $e) {
             return self::invalid($e);
         }
 
-        return self::noStore(response()->view('konfirmasi.selesai', ['decision' => $decision, 'addendum' => $addendum]));
+        $agreement = $version->agreement;
+        $this->notifyCreator($agreement, $decision === 'setuju' ? 'setuju' : 'meminta perubahan', route('agreements.show', $agreement));
+
+        return self::noStore(response()->view('konfirmasi.selesai', ['decision' => $decision, 'addendum' => $version->kind === 'addendum']));
+    }
+
+    /** Dikirim setelah halaman tampil. Kegagalan email hanya dilaporkan ke log; jawaban sudah tersimpan. */
+    private function notifyCreator(Agreement $agreement, string $answer, string $url): void
+    {
+        defer(fn () => Mail::to($agreement->user->email)
+            ->send(new JawabanPihakLawan($agreement->counterparty_name, $agreement->title, $answer, $url)));
     }
 
     private function showTermin(Request $request, string $token, ConfirmationLink $links)
@@ -133,6 +145,12 @@ class KonfirmasiController extends Controller
         } catch (LinkException $e) {
             return self::invalid($e);
         }
+
+        $this->notifyCreator(
+            $termin->agreement,
+            "termin {$termin->position} ".($data['decision'] === 'setuju' ? 'sudah sesuai' : 'belum sesuai'),
+            route('termin.show', $termin),
+        );
 
         return self::noStore(response()->view('konfirmasi.selesai', ['decision' => $data['decision'], 'termin' => $termin]));
     }

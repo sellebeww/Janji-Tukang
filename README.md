@@ -12,7 +12,7 @@ Catatan kesepakatan kerja renovasi kecil antara pemilik rumah dan tukang atau ma
 ![Vite](https://img.shields.io/badge/Vite-8-111113?style=flat-square&logo=vite&logoColor=F59E0B)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3-111113?style=flat-square&logo=tailwindcss&logoColor=F59E0B)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-111113?style=flat-square&logo=bootstrap&logoColor=F59E0B)
-![Pest](https://img.shields.io/badge/Pest-176%20uji-F59E0B?style=flat-square&labelColor=111113)
+![Pest](https://img.shields.io/badge/Pest-181%20uji-F59E0B?style=flat-square&labelColor=111113)
 ![Pihak lawan](https://img.shields.io/badge/pihak%20lawan-tanpa%20akun-16A34A?style=flat-square&labelColor=111113)
 
 **[Masalah](#masalah)** · **[Tampilan](#tampilan)** · **[Fitur](#fitur-utama)** · **[Alur](#alur)** · **[Demo lokal](#demo-lokal)** · **[Deploy](#deploy)** · **[Arsitektur](#arsitektur-singkat)** · **[Batasan](#batasan)**
@@ -297,7 +297,7 @@ Gerak (muncul bertahap, tombol berputar saat kirim) otomatis mati bila pengguna 
 php artisan test
 ```
 
-176 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
+181 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
 
 ## Keputusan
 
@@ -307,7 +307,7 @@ Aturan yang tidak boleh dilanggar (I1 sampai I8) ada di [docs/SPEC.md](docs/SPEC
 
 - Hash mendeteksi, tidak mencegah, perubahan lewat SQL mentah (tidak ada trigger DB).
 - Kode versi adalah penanda integritas internal, bukan tanda tangan elektronik.
-- Jawaban pihak lawan, termasuk "belum sesuai", tampil di beranda dan halaman termin. Pembuat tidak menerima pemberitahuan otomatis.
+- Jawaban pihak lawan, termasuk "belum sesuai", dikabarkan ke email pembuat bila `MAIL_*` sudah diatur. Email yang gagal terkirim tidak dicoba ulang, jadi beranda dan halaman termin tetap acuannya.
 - Pengingat butuh pembuat menekan tombol. Driver `sms`/`whatsapp_api` hanya kerangka, nonaktif, belum ada klien.
 - Kode email membuktikan penguasaan alamat email, bukan identitas orangnya, dan email itu diisi pembuat. Tanpa email, identitas pihak lawan tidak diverifikasi dan riwayat menandainya. Lihat [docs/SECURITY.md](docs/SECURITY.md).
 - Akun yang punya kesepakatan yang sudah diajukan tidak bisa dihapus, karena catatannya milik dua pihak.
