@@ -52,6 +52,8 @@ jobs:
 
       - run: composer install --no-interaction --prefer-dist --no-progress
 
+      - run: composer audit
+
       - run: vendor/bin/pint --test
 
       - run: cp .env.example .env && php artisan key:generate
@@ -64,5 +66,7 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      - run: npm audit
 
       - run: npm run build

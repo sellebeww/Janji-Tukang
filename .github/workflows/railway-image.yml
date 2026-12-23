@@ -1,0 +1,87 @@
+name: Image Railway
+
+# Railway membangun repo ini dengan Railpack. Job ini memakai Railpack dan variabel yang sama dengan README,
+# lalu menjalankan image-nya bersama MySQL. Yang tidak diuji: platform Railway sendiri (domain, volume, proxy).
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/railway-image.yml", "composer.*", "package*.json", "config/**", "database/**", "vite.config.js"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RAILPACK_VERSION: "0.46.2"
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: railway
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pasang Railpack dan BuildKit
+        run: |
+          curl -fsSL "https://github.com/railwayapp/railpack/releases/download/v${RAILPACK_VERSION}/railpack-v${RAILPACK_VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar xz -C "$RUNNER_TEMP" railpack
+          docker run -d --privileged --name buildkit moby/buildkit:latest
+
+      - name: Variabel seperti di README
+        run: |
+          cat > "$RUNNER_TEMP/app.env" <<EOF
+          APP_NAME=Janji Tukang
+          APP_ENV=production
+          APP_DEBUG=false
+          APP_KEY=base64:$(openssl rand -base64 32)
+          APP_URL=http://localhost:8080
+          APP_LOCALE=id
+          DB_CONNECTION=mysql
+          DB_URL=mysql://root@127.0.0.1:3306/railway
+          RAILPACK_PHP_EXTENSIONS=gd,exif
+          LOG_CHANNEL=stderr
+          TRUSTED_PROXIES=REMOTE_ADDR
+          PORT=8080
+          EOF
+
+      - name: Bangun image
+        env:
+          BUILDKIT_HOST: docker-container://buildkit
+        run: |
+          args=()
+          while IFS= read -r line; do args+=(--env "$line"); done < "$RUNNER_TEMP/app.env"
+          "$RUNNER_TEMP/railpack" build . --name janji-tukang --progress plain "${args[@]}"
+
+      - name: Jalankan dan periksa
+        run: |
+          docker volume create bukti
+          docker run -d --name app --network host --env-file "$RUNNER_TEMP/app.env" -v bukti:/app/storage/app/private janji-tukang
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8080/up
+          for path in / /login /register /privasi; do curl -fsS -o /dev/null -w "$path %{http_code}\n" "http://localhost:8080$path"; done
+          css=$(curl -fsS http://localhost:8080/login | grep -oE 'https?://[^"]+/build/assets/[^"]+\.css' | head -1)
+          curl -fsS -o /dev/null -w "aset Vite %{http_code}\n" "$css"
+          docker exec app php -r 'foreach (["gd", "exif", "mbstring", "pdo_mysql"] as $e) { extension_loaded($e) || exit("ekstensi $e tidak ada\n"); } echo "ekstensi lengkap\n";' | grep lengkap
+          # Seeder melewati alur penuh: ajukan, setujui, unggah foto ke volume, konfirmasi termin.
+          docker exec app php artisan db:seed --class=DemoSeeder --force > "$RUNNER_TEMP/seed.txt"
+          docker exec app sh -c 'find storage/app/private -name "*.jpg" | wc -l' | grep -qx 4
+          link=$(grep 'termin: ' "$RUNNER_TEMP/seed.txt" | grep -oE 'http[^ ]+')
+          curl -fsS "$link" | grep -q 'Pekerjaan sudah sesuai'
+          docker exec app php artisan schedule:list | grep janji:pengingat
+
+      - name: Log aplikasi
+        if: failure()
+        run: docker logs app 2>&1 | tail -80
