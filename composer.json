@@ -1,10 +1,10 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "sellebeww/janji-tukang",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
-    "license": "MIT",
+    "description": "Catatan kesepakatan kerja renovasi kecil antara pemilik rumah dan tukang.",
+    "license": "proprietary",
+    "authors": [{"name": "Vassel Goleyu"}],
     "require": {
         "php": "^8.4",
         "laravel/framework": "^13.17",
