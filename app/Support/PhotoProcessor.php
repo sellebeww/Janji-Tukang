@@ -28,10 +28,6 @@ class PhotoProcessor
         }
 
         $img = @imagecreatefromstring($bytes) ?: throw self::invalid('Foto rusak dan tidak bisa dibaca.');
-        if ($info[2] === IMAGETYPE_JPEG) {
-            $img = self::orient($img, $bytes);
-        }
-
         [$w, $h] = [imagesx($img), imagesy($img)];
         $ratio = min(1, self::MAX_SIDE / max($w, $h));
         [$nw, $nh] = [max(1, (int) round($w * $ratio)), max(1, (int) round($h * $ratio))];
@@ -40,11 +36,17 @@ class PhotoProcessor
         $out = imagecreatetruecolor($nw, $nh);
         imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
         imagecopyresampled($out, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        unset($img);
+
+        // Diputar setelah dikecilkan: memutar ukuran asli menggandakan pemakaian memori.
+        if ($info[2] === IMAGETYPE_JPEG) {
+            $out = self::orient($out, $bytes);
+        }
 
         ob_start();
         imagejpeg($out, null, 80);
 
-        return ['bytes' => ob_get_clean(), 'width' => $nw, 'height' => $nh];
+        return ['bytes' => ob_get_clean(), 'width' => imagesx($out), 'height' => imagesy($out)];
     }
 
     // shortcut: hanya rotasi (3, 6, 8); orientasi cermin (2, 4, 5, 7) jarang dan diabaikan.

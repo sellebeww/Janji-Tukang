@@ -42,7 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/kesepakatan/{agreement}/timeline', [TerminController::class, 'timeline'])->name('agreements.timeline');
 
     Route::get('/termin/{termin}', [TerminController::class, 'show'])->name('termin.show');
-    Route::post('/termin/{termin}/foto', [TerminController::class, 'storePhoto'])->name('termin.foto.simpan');
+    Route::post('/termin/{termin}/foto', [TerminController::class, 'storePhoto'])->middleware('throttle:unggah-foto')->name('termin.foto.simpan');
     Route::post('/termin/{termin}/konfirmasi', [TerminController::class, 'confirm'])->name('termin.konfirmasi');
     Route::post('/termin/{termin}/tautan', [TerminController::class, 'link'])->name('termin.tautan');
     Route::get('/foto/{photo}', [TerminController::class, 'photo'])->name('foto.tampil');

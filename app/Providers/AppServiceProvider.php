@@ -34,5 +34,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('konfirmasi', fn (Request $r) => Limit::perMinute(config('janji.rate_per_minute'))->by($r->ip()));
+        RateLimiter::for('unggah-foto', fn (Request $r) => Limit::perMinute(20)->by($r->user()->id));
     }
 }
