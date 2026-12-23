@@ -47,7 +47,7 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    'encrypt' => true, // sesi menyimpan URL terakhir, termasuk token tautan konfirmasi,
 
     /*
     |--------------------------------------------------------------------------

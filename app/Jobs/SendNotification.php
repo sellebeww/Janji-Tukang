@@ -2,11 +2,13 @@
 
 namespace App\Jobs;
 
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 
-class SendNotification implements ShouldQueue
+/** Terenkripsi di antrean karena teksnya memuat tautan konfirmasi. */
+class SendNotification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
