@@ -17,7 +17,7 @@
                 <h1 class="h5 mb-1">{{ $t['number'] }}. {{ $t['title'] }}</h1>
                 <small class="text-muted">Jatuh tempo {{ $t['due_label'] }}</small>
             </div>
-            <div class="text-end">
+            <div class="text-end text-nowrap ps-2">
                 <div class="fw-bold">{{ $t['amount_label'] }}</div>
                 <span class="badge text-bg-{{ ['menunggu' => 'secondary', 'bukti_lengkap' => 'warning', 'selesai' => 'success'][$t['status']] ?? 'secondary' }}">{{ $t['status_label'] }}</span>
             </div>

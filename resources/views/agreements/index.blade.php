@@ -9,9 +9,9 @@
         <div><div class="stat">{{ $agreements->where('status', 'selesai')->count() }}</div><small>selesai</small></div>
     </div>
 </div>
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
     <h1 class="h4 m-0">Kesepakatan saya</h1>
-    <span><a class="btn btn-outline-secondary" href="{{ route('draft.form') }}">Dari cerita</a>
+    <span class="d-flex gap-2 text-nowrap"><a class="btn btn-outline-secondary" href="{{ route('draft.form') }}">Dari cerita</a>
     <a class="btn btn-primary" href="{{ route('wizard.baru') }}">Buat baru</a></span>
 </div>
 @if ($reminders->isNotEmpty())
