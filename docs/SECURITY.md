@@ -8,7 +8,7 @@ Ditinjau 2026-12-23. Pihak lawan tidak punya akun, jadi **bila email pihak lawan
 |---|---|---|
 | Token | 48 karakter alfanumerik acak (`Str::random`). Tabel token hanya menyimpan SHA-256. | `ConfirmationLink::issue` |
 | Tanda tangan | URL ditandatangani dengan `APP_KEY`. Token benar tanpa tanda tangan ditolak (403). | `routes/web.php` |
-| Kedaluwarsa | 7 hari (`JANJI_TOKEN_TTL_DAYS`), diperiksa di URL dan di database. | `ConfirmationLink::resolve` |
+| Kedaluwarsa | 7 hari (`JANJI_TOKEN_TTL_DAYS`), diperiksa di URL dan di database. Keduanya menampilkan halaman "Tautan ini sudah kedaluwarsa" (410). | `ConfirmationLink::resolve`, `bootstrap/app.php` |
 | Sekali pakai | `used_at` diisi dalam transaksi dengan lock. Melihat halaman tidak menghabiskan tautan. | `ConfirmationLink::consume` |
 | Lingkup | Satu token untuk satu tujuan dan satu target. | `ConfirmationLink::resolve` |
 | Pencabutan | Membuat tautan baru mematikan tautan lama untuk target yang sama. Salah kirim? Buat tautan baru. | `ConfirmationLink::issue` |

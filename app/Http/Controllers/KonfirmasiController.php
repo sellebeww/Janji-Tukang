@@ -39,10 +39,10 @@ class KonfirmasiController extends Controller
                 throw new LinkException('target');
             }
         } catch (LinkException $e) {
-            return $this->invalid($e);
+            return self::invalid($e);
         }
 
-        return $this->noStore(response()->view('konfirmasi.show', [
+        return self::noStore(response()->view('konfirmasi.show', [
             's' => $agreement->summary($version),
             'version' => $version,
             'diff' => $version->kind === 'addendum' ? $version->diffFrom($agreement->effectiveVersion() ?? $agreement->versions()->where('number', '<', $version->number)->reorder('number', 'desc')->first()) : null,
@@ -73,10 +73,10 @@ class KonfirmasiController extends Controller
                 return AgreementVersion::find($t->target_id)->kind === 'addendum';
             });
         } catch (LinkException $e) {
-            return $this->invalid($e);
+            return self::invalid($e);
         }
 
-        return $this->noStore(response()->view('konfirmasi.selesai', ['decision' => $decision, 'addendum' => $addendum]));
+        return self::noStore(response()->view('konfirmasi.selesai', ['decision' => $decision, 'addendum' => $addendum]));
     }
 
     private function showTermin(Request $request, string $token, ConfirmationLink $links)
@@ -88,7 +88,7 @@ class KonfirmasiController extends Controller
                 throw new LinkException('target');
             }
         } catch (LinkException $e) {
-            return $this->invalid($e);
+            return self::invalid($e);
         }
 
         // Foto lewat URL bertanda tangan milik token ini; tidak ada akses tanpa token yang masih berlaku.
@@ -97,7 +97,7 @@ class KonfirmasiController extends Controller
             'url' => URL::temporarySignedRoute('konfirmasi.foto', $t->expires_at, ['token' => $token, 'photo' => $p->ulid]),
         ]);
 
-        return $this->noStore(response()->view('konfirmasi.termin', [
+        return self::noStore(response()->view('konfirmasi.termin', [
             'termin' => $termin, 'photos' => $photos, 'url' => $request->fullUrl(),
             ...$this->identity($request, $token, $t, $termin->agreement),
         ]));
@@ -120,10 +120,10 @@ class KonfirmasiController extends Controller
                 return $termin;
             });
         } catch (LinkException $e) {
-            return $this->invalid($e);
+            return self::invalid($e);
         }
 
-        return $this->noStore(response()->view('konfirmasi.selesai', ['decision' => 'setuju', 'termin' => $termin]));
+        return self::noStore(response()->view('konfirmasi.selesai', ['decision' => 'setuju', 'termin' => $termin]));
     }
 
     /** Kirim kode verifikasi ke email pihak lawan. Pembuat hanya tahu tautannya, bukan kodenya. */
@@ -134,7 +134,7 @@ class KonfirmasiController extends Controller
             $agreement = $this->agreementOf($t);
             $this->rejectCreator($request, $agreement);
         } catch (LinkException $e) {
-            return $this->invalid($e);
+            return self::invalid($e);
         }
         abort_unless($agreement->counterparty_email !== null, 404);
 
@@ -222,15 +222,15 @@ class KonfirmasiController extends Controller
         ]);
     }
 
-    private function invalid(LinkException $e): Response
+    public static function invalid(LinkException $e): Response
     {
-        $status = ['tidak_ditemukan' => 404, 'pembuat' => 403][$e->reason] ?? 410;
+        $status = ['tidak_ditemukan' => 404, 'pembuat' => 403, 'tanda_tangan' => 403][$e->reason] ?? 410;
 
-        return $this->noStore(response()->view('konfirmasi.tidak-berlaku', ['reason' => $e->reason], $status));
+        return self::noStore(response()->view('konfirmasi.tidak-berlaku', ['reason' => $e->reason], $status));
     }
 
     // Token ada di URL: jangan di-cache, jangan bocor lewat Referer, jangan dibingkai situs lain (clickjacking).
-    private function noStore(Response $r): Response
+    private static function noStore(Response $r): Response
     {
         return $r->withHeaders(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex', 'X-Frame-Options' => 'DENY']);
     }

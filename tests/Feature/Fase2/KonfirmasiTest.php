@@ -36,7 +36,7 @@ it('menolak signature yang dirusak', function () {
     [$a, $v] = f2Submitted();
     $url = f2Url($v->id);
 
-    $this->get(preg_replace('/signature=[a-f0-9]+/', 'signature=deadbeef', $url))->assertForbidden();
+    $this->get(preg_replace('/signature=[a-f0-9]+/', 'signature=deadbeef', $url))->assertForbidden()->assertSee('Tautan tidak dikenal.');
     $this->get(str_replace('expires=', 'expires=9', $url))->assertForbidden();
     $this->post(preg_replace('/signature=[a-f0-9]+/', 'signature=deadbeef', $url), ['decision' => 'setuju'])->assertForbidden();
     expect(VersionConfirmation::where('party', 'tukang')->count())->toBe(0);
@@ -55,8 +55,10 @@ it('menolak tautan kedaluwarsa', function () {
 
     $this->travel(8)->days();
 
-    $this->get($url)->assertForbidden(); // signature kedaluwarsa
-    $this->post($url, ['decision' => 'setuju'])->assertForbidden();
+    // Tanda tangan URL kedaluwarsa bersamaan dengan token; pihak lawan tetap harus tahu langkah berikutnya.
+    $this->get($url)->assertStatus(410)->assertSee('Tautan ini sudah kedaluwarsa.')->assertSee('mengirim tautan baru')
+        ->assertHeader('Referrer-Policy', 'no-referrer');
+    $this->post($url, ['decision' => 'setuju'])->assertStatus(410);
     expect($a->fresh()->status)->toBe('menunggu_konfirmasi');
 });
 
