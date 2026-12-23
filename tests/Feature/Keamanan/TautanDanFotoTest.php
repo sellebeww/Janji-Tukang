@@ -111,7 +111,8 @@ it('tautan baru mencabut tautan lama untuk target yang sama saja', function () {
 it('termin hanya ditutup oleh keputusan setuju', function () {
     [, , $url] = keamananTerminSiap();
 
-    $this->post($url, ['decision' => 'tolak'])->assertSessionHasErrors('decision');
+    $this->post($url, ['decision' => 'selesai'])->assertSessionHasErrors('decision');
+    $this->post($url, ['decision' => 'tolak'])->assertSessionHasErrors('note');
     $this->post($url)->assertSessionHasErrors('decision');
 
     expect(TerminConfirmation::count())->toBe(0);

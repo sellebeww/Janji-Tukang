@@ -12,7 +12,7 @@ Catatan kesepakatan kerja renovasi kecil antara pemilik rumah dan tukang atau ma
 ![Vite](https://img.shields.io/badge/Vite-8-111113?style=flat-square&logo=vite&logoColor=F59E0B)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3-111113?style=flat-square&logo=tailwindcss&logoColor=F59E0B)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-111113?style=flat-square&logo=bootstrap&logoColor=F59E0B)
-![Pest](https://img.shields.io/badge/Pest-164%20uji-F59E0B?style=flat-square&labelColor=111113)
+![Pest](https://img.shields.io/badge/Pest-176%20uji-F59E0B?style=flat-square&labelColor=111113)
 ![Pihak lawan](https://img.shields.io/badge/pihak%20lawan-tanpa%20akun-16A34A?style=flat-square&labelColor=111113)
 
 **[Masalah](#masalah)** · **[Tampilan](#tampilan)** · **[Fitur](#fitur-utama)** · **[Alur](#alur)** · **[Demo lokal](#demo-lokal)** · **[Deploy](#deploy)** · **[Arsitektur](#arsitektur-singkat)** · **[Batasan](#batasan)**
@@ -57,6 +57,7 @@ Dirancang mobile-first karena pemakainya kebanyakan membuka dari ponsel. Palet d
 - **Versi append-only berantai hash**: versi lama tidak pernah disunting. Setiap perubahan adalah **addendum** (versi baru) yang juga perlu disetujui kedua pihak.
 - **Termin dan bukti foto**: tiap termin butuh foto sebelum dan sesudah. Foto dibuat ulang tanpa EXIF (lokasi tidak bocor) dan terkunci setelah konfirmasi pertama.
 - **Konfirmasi dua pihak**: termin selesai hanya bila pemilik dan tukang sama-sama konfirmasi. Waktu dan jejak tercatat di server.
+- **Jawaban "belum sesuai"**: pihak lawan bisa menolak menutup termin dengan catatan wajib. Catatan dan foto yang dipersoalkan tersimpan permanen, pembuat menambah foto perbaikan, lalu kedua pihak konfirmasi lagi.
 - **Pengingat jatuh tempo**: command harian menandai termin yang jatuh tempo, pembuat menekan tombol untuk mengirim pengingat lewat WhatsApp. Tidak ada kirim otomatis.
 - **Cetak**: ringkasan kesepakatan dan riwayat konfirmasi bisa dicetak. Navigasi disembunyikan dan animasi dimatikan saat cetak.
 
@@ -65,7 +66,7 @@ Dirancang mobile-first karena pemakainya kebanyakan membuka dari ponsel. Palet d
 1. Pembuat (pemilik atau tukang) mengisi wizard, lalu mengajukan **versi 1**. Pembuat otomatis setuju.
 2. Pihak lawan membuka tautan dan menyetujui atau meminta perubahan.
 3. Bila kedua pihak setuju, kesepakatan **aktif** dan termin hidup dibuat.
-4. Tiap termin: foto sebelum + sesudah, lalu konfirmasi kedua pihak, lalu selesai.
+4. Tiap termin: foto sebelum + sesudah, lalu konfirmasi kedua pihak, lalu selesai. Bila pihak lawan menjawab "belum sesuai", putaran konfirmasi diulang.
 5. Perubahan = addendum. Versi berlaku adalah versi tertinggi yang disetujui kedua pihak. Addendum yang ditolak tidak menggeser versi berlaku, jadi kesepakatan tetap aktif.
 
 ```mermaid
@@ -296,7 +297,7 @@ Gerak (muncul bertahap, tombol berputar saat kirim) otomatis mati bila pengguna 
 php artisan test
 ```
 
-164 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
+176 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
 
 ## Keputusan
 
@@ -306,6 +307,7 @@ Aturan yang tidak boleh dilanggar (I1 sampai I8) ada di [docs/SPEC.md](docs/SPEC
 
 - Hash mendeteksi, tidak mencegah, perubahan lewat SQL mentah (tidak ada trigger DB).
 - Kode versi adalah penanda integritas internal, bukan tanda tangan elektronik.
+- Jawaban pihak lawan, termasuk "belum sesuai", tampil di beranda dan halaman termin. Pembuat tidak menerima pemberitahuan otomatis.
 - Pengingat butuh pembuat menekan tombol. Driver `sms`/`whatsapp_api` hanya kerangka, nonaktif, belum ada klien.
 - Kode email membuktikan penguasaan alamat email, bukan identitas orangnya, dan email itu diisi pembuat. Tanpa email, identitas pihak lawan tidak diverifikasi dan riwayat menandainya. Lihat [docs/SECURITY.md](docs/SECURITY.md).
 - Akun yang punya kesepakatan yang sudah diajukan tidak bisa dihapus, karena catatannya milik dua pihak.

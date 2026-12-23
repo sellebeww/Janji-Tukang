@@ -11,7 +11,7 @@
                     </div>
                     <div class="text-end">
                         <div class="fw-semibold">{{ $t['amount_label'] }}</div>
-                        <span class="badge text-bg-{{ ['menunggu' => 'secondary', 'bukti_lengkap' => 'warning', 'selesai' => 'success'][$t['status']] ?? 'secondary' }}">{{ $t['status_label'] }}</span>
+                        <span class="badge text-bg-{{ ['menunggu' => 'secondary', 'bukti_lengkap' => 'warning', 'belum_sesuai' => 'danger', 'selesai' => 'success'][$t['status']] ?? 'secondary' }}">{{ $t['status_label'] }}</span>
                     </div>
                 </div>
                 @if ($t['photos'])

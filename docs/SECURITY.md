@@ -22,7 +22,7 @@ Ditinjau 2026-12-23. Pihak lawan tidak punya akun, jadi **bila email pihak lawan
 | Hal | Perilaku | Kode |
 |---|---|---|
 | Pembuat menjawab sendiri | Akun pembuat yang sedang masuk ditolak (403) saat menjawab atau meminta kode. | `KonfirmasiController::rejectCreator` |
-| Kode email | Bila email pihak lawan diisi, setuju, menolak, dan menutup termin butuh kode 6 angka yang hanya dikirim ke email itu. Pembuat tidak pernah melihat kodenya. | `ConfirmationLink::sendCode` |
+| Kode email | Bila email pihak lawan diisi, setuju, menolak, menutup termin, dan menjawab "belum sesuai" butuh kode 6 angka yang hanya dikirim ke email itu. Pembuat tidak pernah melihat kodenya. | `ConfirmationLink::sendCode` |
 | Batas tebakan | Kode berlaku 10 menit dan mati setelah 5 kali salah. Maksimal 5 kode per jam per alamat email. | `ConfirmationLink::codeMatches` |
 | Penyimpanan | Hanya hash bcrypt. Hash mengikat kode ke alamat email, jadi mengganti email mematikan kode lama. | `confirmation_tokens.otp_hash` |
 | Penguncian email | Email bisa diperbaiki sampai kedua pihak setuju pertama kali, lalu terkunci. Email pembuat sendiri ditolak. | `AgreementFlow::setCounterpartyEmail` |
@@ -34,6 +34,7 @@ Ditinjau 2026-12-23. Pihak lawan tidak punya akun, jadi **bila email pihak lawan
 - Hanya JPEG, PNG, dan WebP, diperiksa dari isi file. Maksimal 10 MB, 30 megapiksel, dan 10 foto per jenis per termin.
 - Setiap foto digambar ulang menjadi JPEG baru. EXIF, GPS, dan muatan yang ditempelkan ke file tidak ikut tersimpan.
 - Nama file dibuat server. Nama dari klien tidak dipakai.
+- Foto yang sudah dijawab "belum sesuai" tidak bisa dihapus pembuat, supaya bukti yang dipersoalkan tetap ada.
 - File ada di `storage/app/private`. Rute `/storage` bawaan Laravel untuk disk ini dimatikan, jadi foto hanya keluar lewat controller yang memeriksa hak akses.
 
 ## Otorisasi

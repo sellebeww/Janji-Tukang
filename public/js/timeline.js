@@ -4,7 +4,7 @@
     var el = document.getElementById('timeline');
     if (!el || !window.React || !window.ReactDOM) return;
     var h = React.createElement;
-    var color = { menunggu: 'secondary', bukti_lengkap: 'warning', selesai: 'success' };
+    var color = { menunggu: 'secondary', bukti_lengkap: 'warning', belum_sesuai: 'danger', selesai: 'success' };
 
     function Item(props) {
         var t = props.t;

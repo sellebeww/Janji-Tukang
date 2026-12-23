@@ -14,6 +14,14 @@
     <span class="d-flex gap-2 text-nowrap"><a class="btn btn-outline-secondary" href="{{ route('draft.form') }}">Dari cerita</a>
     <a class="btn btn-primary" href="{{ route('wizard.baru') }}">Buat baru</a></span>
 </div>
+@if ($disputed->isNotEmpty())
+<div class="card card-body mb-3 border-danger">
+    <h2 class="h6">Belum sesuai menurut pihak lawan</h2>
+    @foreach ($disputed as $d)
+        <a class="mb-1" href="{{ route('termin.show', $d) }}">{{ $d->agreement->title }} · termin {{ $d->position }} ({{ $d->agreement->counterparty_name }})</a>
+    @endforeach
+</div>
+@endif
 @if ($reminders->isNotEmpty())
 <div class="card card-body mb-3 border-warning">
     <h2 class="h6">Perlu diingatkan</h2>

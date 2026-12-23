@@ -3,7 +3,7 @@
 @section('content')
 @php
     $a = $termin->agreement;
-    $locked = $termin->status === 'selesai' || $termin->confirmations->isNotEmpty();
+    $locked = $termin->status === 'selesai' || $t['confirmed'];
     $cp = $a->counterpartyRole();
     $done = collect($t['confirmed']);
 @endphp
@@ -19,18 +19,23 @@
             </div>
             <div class="text-end text-nowrap ps-2">
                 <div class="fw-bold">{{ $t['amount_label'] }}</div>
-                <span class="badge text-bg-{{ ['menunggu' => 'secondary', 'bukti_lengkap' => 'warning', 'selesai' => 'success'][$t['status']] ?? 'secondary' }}">{{ $t['status_label'] }}</span>
+                <span class="badge text-bg-{{ ['menunggu' => 'secondary', 'bukti_lengkap' => 'warning', 'belum_sesuai' => 'danger', 'selesai' => 'success'][$t['status']] ?? 'secondary' }}">{{ $t['status_label'] }}</span>
             </div>
         </div>
         <p class="small mb-0 mt-2">
             Konfirmasi: {{ ucfirst($a->creator_role) }} {{ $done->contains($a->creator_role) ? 'sudah' : 'belum' }},
             {{ ucfirst($cp) }} {{ $done->contains($cp) ? 'sudah' : 'belum' }}.
-            @if ($cpConfirmation = $termin->confirmations->firstWhere('party', $cp))
+            @if ($cpConfirmation = $termin->confirmations->where('round', $termin->round)->firstWhere('party', $cp))
                 <br><span class="text-muted">{{ $cpConfirmation->verified_email ? 'Kode email dimasukkan: '.$cpConfirmation->verified_email : 'Identitas '.$cp.' tidak diverifikasi (hanya lewat tautan)' }}</span>
             @endif
         </p>
     </div>
 </article>
+
+@include('partials.belum-sesuai')
+@if ($termin->isDisputed() && ! $locked)
+    <p>Bicarakan dulu dengan {{ $a->counterparty_name }}. Setelah diperbaiki, tambahkan foto baru, konfirmasi lagi, lalu kirim tautan baru. Foto lama tetap tersimpan. Bila harga atau lingkupnya berubah, pakai "Ubah kesepakatan".</p>
+@endif
 
 @foreach (['sebelum' => 'Foto sebelum', 'sesudah' => 'Foto sesudah'] as $kind => $label)
     <section class="card card-body mb-3">
@@ -40,7 +45,7 @@
                 <div class="col-6">
                     <a href="{{ route('foto.tampil', $p) }}"><img class="img-fluid rounded" src="{{ route('foto.tampil', $p) }}" alt="{{ $label }}" loading="lazy"></a>
                     <small class="text-muted d-block">{{ $p->created_at->translatedFormat('j M Y H:i') }} WIB</small>
-                    @unless ($locked)
+                    @unless ($locked || $p->round !== $termin->round)
                         <form method="POST" action="{{ route('foto.hapus', $p) }}" onsubmit="return confirm('Hapus foto ini?')">@csrf @method('DELETE')
                             <button class="btn btn-outline-danger btn-sm">Hapus</button>
                         </form>

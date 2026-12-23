@@ -83,7 +83,7 @@ class KonfirmasiController extends Controller
     {
         try {
             $t = $links->resolve($token, ConfirmationLink::KONFIRMASI_TERMIN);
-            $termin = Termin::with(['agreement.user', 'photos'])->findOrFail($t->target_id);
+            $termin = Termin::with(['agreement.user', 'photos', 'confirmations'])->findOrFail($t->target_id);
             if ($termin->status !== 'bukti_lengkap' || $termin->agreement->status !== 'aktif') {
                 throw new LinkException('target');
             }
@@ -94,6 +94,7 @@ class KonfirmasiController extends Controller
         // Foto lewat URL bertanda tangan milik token ini; tidak ada akses tanpa token yang masih berlaku.
         $photos = $termin->photos->map(fn (TerminPhoto $p) => [
             'kind' => $p->kind,
+            'isNew' => $p->round > 1 && $p->round === $termin->round,
             'url' => URL::temporarySignedRoute('konfirmasi.foto', $t->expires_at, ['token' => $token, 'photo' => $p->ulid]),
         ]);
 
@@ -105,15 +106,25 @@ class KonfirmasiController extends Controller
 
     private function storeTermin(Request $request, string $token, ConfirmationLink $links, TerminFlow $flow)
     {
-        $request->validate(['decision' => ['required', 'in:setuju']]);
+        $validator = validator($request->all(), [
+            'decision' => ['required', 'in:setuju,tolak'],
+            'note' => ['nullable', 'required_if:decision,tolak', 'string', 'max:1000'],
+        ], ['note.required_if' => 'Tulis dulu apa yang belum sesuai.', 'note.max' => 'Catatan paling panjang 1.000 karakter.']);
+        if ($validator->fails()) {
+            // Referer dimatikan dan URL terakhir di sesi bisa berupa foto, jadi tujuan kembali disebut eksplisit.
+            throw (new ValidationException($validator))->redirectTo($request->fullUrl());
+        }
+        $data = $validator->validated();
 
         try {
             $email = $this->verifyCounterparty($request, $links->resolve($token, ConfirmationLink::KONFIRMASI_TERMIN), $links);
-            $termin = $links->consume($token, ConfirmationLink::KONFIRMASI_TERMIN, function ($t) use ($request, $flow, $email) {
+            $termin = $links->consume($token, ConfirmationLink::KONFIRMASI_TERMIN, function ($t) use ($request, $flow, $email, $data) {
                 $termin = Termin::with('agreement')->findOrFail($t->target_id);
                 try {
-                    $flow->confirm($termin, $termin->agreement->counterpartyRole(), $request->ip(), $request->userAgent(), $email);
-                } catch (ValidationException) { // termin tidak lagi bisa ditutup; used_at ikut dibatalkan
+                    $data['decision'] === 'setuju'
+                        ? $flow->confirm($termin, $termin->agreement->counterpartyRole(), $request->ip(), $request->userAgent(), $email)
+                        : $flow->dispute($termin, $data['note'], $request->ip(), $request->userAgent(), $email);
+                } catch (ValidationException) { // termin tidak lagi bisa dijawab; used_at ikut dibatalkan
                     throw new LinkException('target');
                 }
 
@@ -123,7 +134,7 @@ class KonfirmasiController extends Controller
             return self::invalid($e);
         }
 
-        return self::noStore(response()->view('konfirmasi.selesai', ['decision' => 'setuju', 'termin' => $termin]));
+        return self::noStore(response()->view('konfirmasi.selesai', ['decision' => $data['decision'], 'termin' => $termin]));
     }
 
     /** Kirim kode verifikasi ke email pihak lawan. Pembuat hanya tahu tautannya, bukan kodenya. */

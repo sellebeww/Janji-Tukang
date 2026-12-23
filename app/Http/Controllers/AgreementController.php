@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Agreement;
 use App\Models\ReminderLog;
+use App\Models\Termin;
 use App\Notifiers\ConfirmationNotifier;
 use App\Services\AgreementFlow;
 use App\Services\ConfirmationLink;
@@ -18,6 +19,9 @@ class AgreementController extends Controller
     {
         return view('agreements.index', [
             'agreements' => $request->user()->hasMany(Agreement::class)->latest()->get(),
+            'disputed' => Termin::where('round', '>', 1)->where('status', '!=', 'selesai')
+                ->whereHas('agreement', fn ($q) => $q->where('user_id', $request->user()->id))
+                ->with('agreement')->get(),
             'reminders' => ReminderLog::whereNull('sent_at')
                 // jelang yang sudah lewat digantikan pengingat "lewat"
                 ->where(fn ($q) => $q->where('kind', 'lewat')->orWhereHas('termin', fn ($q) => $q->whereDate('due_date', '>=', today())))

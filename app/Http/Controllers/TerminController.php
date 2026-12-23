@@ -87,7 +87,7 @@ class TerminController extends Controller
     {
         $this->authorize('view', $termin->agreement);
         $a = $termin->agreement;
-        if ($termin->status !== 'bukti_lengkap' || $termin->confirmations()->where('party', $a->counterpartyRole())->exists()) {
+        if ($termin->status !== 'bukti_lengkap' || $termin->confirmations()->where('round', $termin->round)->where('party', $a->counterpartyRole())->exists()) {
             throw ValidationException::withMessages(['termin' => 'Tautan hanya bisa dibuat saat bukti lengkap dan pihak lawan belum mengonfirmasi.']);
         }
 

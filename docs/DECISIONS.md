@@ -100,3 +100,11 @@ Format: tanggal, keputusan, alasan.
 - **Logo untuk latar gelap** ada di `public/img/logo-full-terang.png`. `logo-full.png` tetap untuk latar terang.
 - **Tautan kedaluwarsa menampilkan halaman sendiri (410), bukan "403 Invalid signature".** Tanda tangan URL dan token kedaluwarsa bersamaan, jadi middleware `signed` selalu menolak lebih dulu dan halaman yang sudah ada tidak pernah tampil. Tautan yang dirusak tetap 403.
 - **`resend/resend-php` ditambahkan** karena paket murah Railway memblokir SMTP, sedangkan kode konfirmasi dan lupa kata sandi butuh email.
+
+## 2026-12-23 Jawaban "belum sesuai" untuk termin
+- **Pihak lawan bisa menjawab "belum sesuai" dengan catatan wajib.** Ini menggantikan keputusan Fase 3 "tidak ada tolak untuk termin". Catatan wajib di sini (berbeda dengan penolakan versi) karena tanpa alasan pembuat tidak tahu apa yang harus diperbaiki.
+- **Putaran (`round`) di `termins`, `termin_photos`, dan `termin_confirmations`.** "Belum sesuai" dicatat di `termin_confirmations` (`tolak`, tetap append-only) lalu menaikkan putaran. Hanya konfirmasi putaran berjalan yang dihitung, jadi pembuat perlu konfirmasi lagi. Unik per termin, pihak, dan putaran.
+- **Foto lama terkunci permanen, foto baru boleh ditambah.** Batas 10 foto per jenis dihitung per putaran. Foto baru tidak diwajibkan, karena masalahnya bisa selesai lewat pembicaraan atau addendum.
+- **Status di database tetap `bukti_lengkap`.** Label "Belum sesuai" diturunkan dari putaran dan hilang saat termin ditutup berdua. Catatannya tetap tampil.
+- **Termin yang belum sesuai bisa diubah lewat addendum** (misalnya potongan harga), tetapi tidak bisa dihapus karena sudah punya foto.
+- **Rollback migrasi gagal** bila sudah ada lebih dari satu putaran, supaya catatan tidak terbuang.

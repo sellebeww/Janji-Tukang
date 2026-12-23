@@ -1,7 +1,9 @@
 @extends('layouts.janji')
 @section('title', 'Terima kasih')
 @section('content')
-@isset($termin)
+@if (isset($termin) && $decision === 'tolak')
+    <div class="alert alert-info"><strong>Terima kasih.</strong> Jawaban "belum sesuai" untuk "{{ $termin->title }}" sudah dicatat. Termin ini belum ditutup. Bicarakan perbaikannya dengan pembuat kesepakatan; setelah itu Anda akan menerima tautan baru.</div>
+@elseif (isset($termin))
     <div class="alert alert-success"><strong>Terima kasih.</strong> Konfirmasi Anda untuk "{{ $termin->title }}" sudah dicatat.</div>
 @elseif ($addendum ?? false)
     @if ($decision === 'setuju')

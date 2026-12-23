@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-/** menunggu <-> bukti_lengkap lewat foto; bukti_lengkap -> selesai lewat dua konfirmasi. Foto terkunci setelah konfirmasi pertama. */
+/** menunggu <-> bukti_lengkap lewat foto; bukti_lengkap -> selesai lewat dua konfirmasi. Foto terkunci setelah konfirmasi pertama. "Belum sesuai" membuka putaran baru. */
 class TerminFlow
 {
     public const MAX_PHOTOS_PER_KIND = 10;
@@ -100,14 +100,14 @@ class TerminFlow
         return DB::transaction(function () use ($termin, $kind, $img, $by) {
             $termin = $this->lock($termin);
             $this->assertEditable($termin);
-            if ($termin->photos()->where('kind', $kind)->count() >= self::MAX_PHOTOS_PER_KIND) {
+            if ($termin->photos()->where('kind', $kind)->where('round', $termin->round)->count() >= self::MAX_PHOTOS_PER_KIND) {
                 throw ValidationException::withMessages(['foto' => 'Maksimal '.self::MAX_PHOTOS_PER_KIND.' foto per jenis.']);
             }
 
             $ulid = (string) Str::ulid();
             $path = "termin/{$termin->ulid}/{$ulid}.jpg";
             $photo = $termin->photos()->create([
-                'ulid' => $ulid, 'kind' => $kind, 'path' => $path,
+                'ulid' => $ulid, 'kind' => $kind, 'round' => $termin->round, 'path' => $path,
                 'sha256' => hash('sha256', $img['bytes']), 'size' => strlen($img['bytes']),
                 'width' => $img['width'], 'height' => $img['height'],
                 'uploaded_by' => $by->id, 'created_at' => now(), // waktu server
@@ -124,6 +124,9 @@ class TerminFlow
         DB::transaction(function () use ($photo) {
             $termin = $this->lock($photo->termin);
             $this->assertEditable($termin);
+            if ($photo->round !== $termin->round) {
+                throw ValidationException::withMessages(['foto' => 'Foto ini sudah dijawab "belum sesuai", jadi tidak bisa dihapus. Tambahkan foto baru.']);
+            }
             $photo->delete();
             $this->refreshStatus($termin);
         });
@@ -135,26 +138,43 @@ class TerminFlow
     {
         DB::transaction(function () use ($termin, $party, $ip, $userAgent, $verifiedEmail) {
             $termin = $this->lock($termin);
-            if ($termin->agreement->status !== 'aktif' || $termin->status !== 'bukti_lengkap') {
-                throw ValidationException::withMessages(['termin' => 'Termin belum bisa ditutup: foto sebelum dan sesudah harus ada.']);
-            }
-            if ($termin->confirmations()->where('party', $party)->exists()) {
-                throw ValidationException::withMessages(['termin' => 'Konfirmasi Anda sudah tercatat.']);
-            }
-            if ($party === $termin->agreement->counterpartyRole()) {
-                $termin->agreement->assertCounterpartyVerified($verifiedEmail);
-            }
-
-            TerminConfirmation::create([
-                'termin_id' => $termin->id, 'party' => $party, 'verified_email' => $verifiedEmail, 'ip' => $ip,
-                'user_agent' => $userAgent ? Str::limit($userAgent, 255, '') : null,
-            ]);
+            $this->record($termin, $party, 'setuju', null, $ip, $userAgent, $verifiedEmail);
             // Baca dengan lock: snapshot transaksi MySQL bisa belum memuat konfirmasi pihak lain yang baru masuk.
-            if ($termin->confirmations()->lockForUpdate()->count() === 2) {
+            if ($termin->confirmations()->where('round', $termin->round)->lockForUpdate()->count() === 2) {
                 $termin->update(['status' => 'selesai']);
                 $this->finishIfDone($termin->agreement);
             }
         });
+    }
+
+    /** Pihak lawan menjawab "belum sesuai". Putaran baru: foto perbaikan bisa ditambah dan kedua pihak perlu konfirmasi lagi. */
+    public function dispute(Termin $termin, string $note, ?string $ip, ?string $userAgent, ?string $verifiedEmail = null): void
+    {
+        DB::transaction(function () use ($termin, $note, $ip, $userAgent, $verifiedEmail) {
+            $termin = $this->lock($termin);
+            $this->record($termin, $termin->agreement->counterpartyRole(), 'tolak', $note, $ip, $userAgent, $verifiedEmail);
+            $termin->update(['round' => $termin->round + 1]);
+        });
+    }
+
+    /** Satu jawaban per pihak per putaran. $termin harus hasil lock(). */
+    private function record(Termin $termin, string $party, string $decision, ?string $note, ?string $ip, ?string $userAgent, ?string $verifiedEmail): void
+    {
+        if ($termin->agreement->status !== 'aktif' || $termin->status !== 'bukti_lengkap') {
+            throw ValidationException::withMessages(['termin' => 'Termin belum bisa ditutup: foto sebelum dan sesudah harus ada.']);
+        }
+        if ($termin->confirmations()->where('round', $termin->round)->where('party', $party)->exists()) {
+            throw ValidationException::withMessages(['termin' => 'Konfirmasi Anda sudah tercatat.']);
+        }
+        if ($party === $termin->agreement->counterpartyRole()) {
+            $termin->agreement->assertCounterpartyVerified($verifiedEmail);
+        }
+
+        TerminConfirmation::create([
+            'termin_id' => $termin->id, 'round' => $termin->round, 'party' => $party, 'verified_email' => $verifiedEmail,
+            'decision' => $decision, 'note' => $note, 'ip' => $ip,
+            'user_agent' => $userAgent ? Str::limit($userAgent, 255, '') : null,
+        ]);
     }
 
     /** Kesepakatan dikunci lebih dulu, urutan yang sama dengan AgreementFlow, supaya addendum dan termin tidak saling menimpa. */
