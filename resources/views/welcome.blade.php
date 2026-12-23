@@ -8,9 +8,7 @@
     <meta name="description" content="Catat lingkup, harga, dan termin pekerjaan bersama tukang atau pemilik rumah. Kedua pihak konfirmasi lewat tautan, tanpa pasang aplikasi.">
     <link rel="icon" type="image/png" href="{{ asset('img/favicon-64.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('img/apple-touch-icon.png') }}">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,700,800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/janji.css') }}">
 </head>
 <body>

@@ -1,4 +1,8 @@
-/* Janji Tukang: tema dari logo (arang + amber). Dimuat setelah Bootstrap CDN, tanpa build. */
+/* Janji Tukang: tema dari logo (arang + amber). Dimuat setelah Bootstrap, tanpa build. */
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400; font-display: swap; src: url('../vendor/plus-jakarta-sans/400.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 500; font-display: swap; src: url('../vendor/plus-jakarta-sans/500.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url('../vendor/plus-jakarta-sans/700.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-display: swap; src: url('../vendor/plus-jakarta-sans/800.woff2') format('woff2'); }
 :root {
     --jt-ink: #111113;
     --jt-ink-2: #1c1c20;
@@ -95,7 +99,7 @@ a.card:hover { transform: translateY(-3px); border-color: #f3c46b; box-shadow: 0
 
 .jt-dock a { white-space: nowrap; flex: none; color: #cfcbc2; text-decoration: none; font-weight: 700; font-size: .85rem; padding: .6rem 1rem; border-radius: 999px; transition: all .2s; }
 .jt-dock a.on, .jt-dock a:hover { background: var(--jt-amber); color: #1a1203; }
-body.has-dock main { padding-bottom: 5.5rem !important; }
+body.has-dock { padding-bottom: 5.5rem; }
 
 /* Gerak */
 [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i, 0) * 70ms); }

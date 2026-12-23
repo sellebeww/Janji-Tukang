@@ -9,9 +9,6 @@
         <title>{{ config('app.name', 'Janji Tukang') }}</title>
         <link rel="icon" type="image/png" href="{{ asset('img/favicon-64.png') }}">
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -37,7 +34,7 @@
             </header>
         @endisset
 
-        <main style="max-width: 720px; margin: 0 auto; padding-bottom: 5.5rem;">
+        <main style="max-width: 720px; margin: 0 auto;">
             {{ $slot }}
         </main>
 
