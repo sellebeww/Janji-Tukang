@@ -5,6 +5,7 @@ use App\Models\ConfirmationToken;
 use App\Models\Termin;
 use App\Models\TerminConfirmation;
 use App\Models\TerminPhoto;
+use App\Models\User;
 use App\Models\VersionConfirmation;
 use App\Services\ConfirmationLink;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -168,4 +169,23 @@ it('disk privat tidak punya rute publik bawaan', function () {
     expect(config('filesystems.disks.local.root'))->toBe(storage_path('app/private'))
         ->and(Route::has('storage.local'))->toBeFalse()
         ->and(Route::has('storage.local.upload'))->toBeFalse();
+});
+
+it('membatasi pendaftaran, lupa kata sandi, dan pembuatan draf', function (string $url, int $max, bool $login) {
+    if ($login) {
+        $this->actingAs(User::factory()->create());
+    }
+    foreach (range(1, $max) as $_) {
+        expect($this->post($url)->status())->not->toBe(429);
+    }
+    $this->post($url)->assertStatus(429);
+})->with([['/register', 6, false], ['/forgot-password', 6, false], ['/reset-password', 6, false], ['/kesepakatan/draf', 10, true]]);
+
+it('halaman tidak memuat aset dari pihak ketiga', function (string $url) {
+    expect($this->get($url)->assertOk()->getContent())->not->toMatch('~<(?:link|script)[^>]+(?:bunny|jsdelivr)~');
+})->with(['/', '/login', '/privasi']);
+
+it('menampilkan form dan pesan galat dalam bahasa Indonesia', function () {
+    $this->get('/login')->assertSee('Kata sandi')->assertDontSee('Forgot your password?');
+    $this->from('/register')->followingRedirects()->post('/register', [])->assertSee('Nama wajib diisi.');
 });

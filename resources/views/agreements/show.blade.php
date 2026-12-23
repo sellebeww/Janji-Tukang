@@ -15,7 +15,7 @@
     </div>
 @endif
 
-@if ($agreement->status === 'aktif' && $pending && $pending->number > 1)
+@if (in_array($agreement->status, ['aktif', 'selesai']) && $pending && $pending->number > 1)
     <div class="mt-3">
         <h2 class="h6">Usulan perubahan menunggu pihak lawan</h2>
         <p class="small">Versi {{ $pending->number }} (kode {{ $pending->code() }}). Sebelum pihak lawan setuju, versi {{ $s['version_no'] }} tetap berlaku.</p>
@@ -47,7 +47,7 @@
     <a class="btn btn-link w-100 no-print" href="{{ route('agreements.riwayat', $agreement) }}">Riwayat versi</a>
 @endunless
 
-@if ($agreement->status === 'aktif')
+@if (in_array($agreement->status, ['aktif', 'selesai']))
     <h2 class="h6 mt-4">Termin dan bukti pekerjaan</h2>
     @include('partials.timeline', ['agreement' => $agreement, 'termins' => $termins])
 @endif
@@ -56,7 +56,8 @@
     <h2 class="h6 mt-4">Riwayat konfirmasi</h2>
     <ul class="list-unstyled small">
         @foreach ($confirmations as $c)
-            <li>{{ ucfirst($c->party) }}: {{ $c->decision === 'setuju' ? 'setuju' : 'minta perubahan' }}, {{ $c->created_at->translatedFormat('j M Y H:i') }} WIB</li>
+            <li>{{ ucfirst($c->party) }}: {{ $c->decision === 'setuju' ? 'setuju' : 'minta perubahan' }}, {{ $c->created_at->translatedFormat('j M Y H:i') }} WIB
+                @if ($c->note)<br><strong>Catatan:</strong> <span style="white-space: pre-line;">{{ $c->note }}</span>@endif</li>
         @endforeach
     </ul>
 @endif

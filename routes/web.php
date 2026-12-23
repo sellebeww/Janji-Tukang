@@ -24,7 +24,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/kesepakatan/baru', [WizardController::class, 'lingkup'])->name('wizard.baru');
     Route::post('/kesepakatan', [WizardController::class, 'saveLingkup'])->name('wizard.simpan');
     Route::get('/kesepakatan/draf', [DraftController::class, 'form'])->name('draft.form');
-    Route::post('/kesepakatan/draf', [DraftController::class, 'generate'])->name('draft.generate');
+    Route::post('/kesepakatan/draf', [DraftController::class, 'generate'])->middleware('throttle:10,1,draf')->name('draft.generate');
     Route::post('/kesepakatan/draf/simpan', [DraftController::class, 'store'])->name('draft.simpan');
     Route::post('/pengingat/{log}/kirim', [PengingatController::class, 'send'])->name('pengingat.kirim');
     Route::get('/kesepakatan/{agreement}', [AgreementController::class, 'show'])->name('agreements.show');

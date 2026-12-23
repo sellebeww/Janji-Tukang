@@ -52,11 +52,15 @@ class KonfirmasiController extends Controller
             return $this->storeTermin($request, $token, $links, $terminFlow);
         }
 
-        $decision = $request->validate(['decision' => ['required', 'in:setuju,tolak']])['decision'];
+        $data = $request->validate([
+            'decision' => ['required', 'in:setuju,tolak'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $decision = $data['decision'];
 
         try {
-            $addendum = $links->consume($token, ConfirmationLink::KONFIRMASI_VERSI, function ($t) use ($flow, $decision, $request) {
-                $flow->counterpartyDecides($t, $decision, $request->ip(), $request->userAgent());
+            $addendum = $links->consume($token, ConfirmationLink::KONFIRMASI_VERSI, function ($t) use ($flow, $data, $request) {
+                $flow->counterpartyDecides($t, $data['decision'], $request->ip(), $request->userAgent(), $data['note'] ?? null);
 
                 return AgreementVersion::find($t->target_id)->kind === 'addendum';
             });

@@ -196,3 +196,24 @@ it('halaman pihak lawan tidak memuat data pengguna lain', function () {
 
     $this->get(f2Url($v1->id))->assertOk()->assertDontSee('Proyek Rahasia Lain')->assertDontSee('rahasia@contoh.test');
 });
+
+it('mencatat catatan pihak lawan saat meminta perubahan dan menampilkannya ke pembuat', function () {
+    $owner = User::factory()->create();
+    [$a, $v] = f2Submitted($owner);
+
+    $this->post(f2Url($v->id), ['decision' => 'tolak', 'note' => 'Harga belum termasuk semen'])->assertOk();
+
+    expect($v->confirmations()->where('party', 'tukang')->value('note'))->toBe('Harga belum termasuk semen');
+    $this->actingAs($owner)->get(route('agreements.show', $a))->assertSee('Harga belum termasuk semen');
+    $this->actingAs($owner)->get(route('agreements.riwayat', $a))->assertSee('Harga belum termasuk semen');
+});
+
+it('catatan tidak disimpan saat setuju, dan catatan terlalu panjang tidak menghabiskan tautan', function () {
+    [, $v] = f2Submitted();
+    $url = f2Url($v->id);
+
+    $this->post($url, ['decision' => 'tolak', 'note' => str_repeat('a', 1001)])->assertSessionHasErrors('note');
+    $this->post($url, ['decision' => 'setuju', 'note' => 'abaikan'])->assertOk();
+
+    expect($v->confirmations()->where('party', 'tukang')->value('note'))->toBeNull();
+});

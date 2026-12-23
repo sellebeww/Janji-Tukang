@@ -14,8 +14,16 @@ use Illuminate\View\View;
 /** Cerita bebas -> draf yang DITINJAU di formulir. Tidak ada yang tersimpan sebelum pengguna menekan simpan. */
 class DraftController extends Controller
 {
-    public function form(): View
+    public function form(Request $request): View
     {
+        // Gagal simpan kembali ke URL ini; tampilkan lagi tinjauan supaya isian yang sudah disunting tidak hilang.
+        if ($request->old('creator_role')) {
+            return view('draft.review', [
+                'draft' => ['title' => '', 'scope' => '', 'total_amount' => null, 'installments' => []],
+                'rows' => InstallmentRows::MAX_ROWS,
+            ]);
+        }
+
         return view('draft.form');
     }
 

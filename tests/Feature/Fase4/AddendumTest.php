@@ -2,6 +2,7 @@
 
 use App\Models\Agreement;
 use App\Models\AgreementVersion;
+use App\Models\ReminderLog;
 use App\Models\TerminConfirmation;
 use App\Models\User;
 use App\Models\VersionConfirmation;
@@ -186,3 +187,68 @@ it('halaman pihak lawan menampilkan perubahan dan alasan', function () {
     $this->get(f2Url($v2->id))->assertOk()->assertSee('Perubahan kesepakatan')->assertSee('Pemilik minta keramik diganti')
         ->assertSee('Rp 1.800.000', false)->assertSee('tetap berlaku');
 });
+
+it('menghapus termin yang sudah punya pengingat tanpa galat di pihak lawan', function () {
+    [$owner, $a] = f4Aktif();
+    $last = $a->termins()->get()->last();
+    ReminderLog::create(['termin_id' => $last->id, 'kind' => 'jelang', 'created_at' => now()]);
+
+    $v2 = f4Propose($owner, $a, ['total_amount' => '500.000', 'termin' => [
+        ['title' => 'Uang muka', 'amount' => '500.000', 'due_date' => '2026-11-20'],
+    ]]);
+    $this->post(f2Url($v2->id), ['decision' => 'setuju'])->assertOk();
+
+    expect($a->termins()->count())->toBe(1)->and(ReminderLog::count())->toBe(0);
+});
+
+it('jatuh tempo yang diundur lewat addendum bisa diingatkan lagi', function () {
+    [$owner, $a] = f4Aktif();
+    foreach ($a->termins as $t) {
+        ReminderLog::create(['termin_id' => $t->id, 'kind' => 'jelang', 'sent_at' => now(), 'created_at' => now()]);
+    }
+
+    $v2 = f4Propose($owner, $a, ['termin' => [
+        ['title' => 'Uang muka', 'amount' => '500.000', 'due_date' => '2026-11-20'],
+        ['title' => 'Pelunasan', 'amount' => '1.300.000', 'due_date' => '2026-12-25'],
+    ]]);
+    $this->post(f2Url($v2->id), ['decision' => 'setuju'])->assertOk();
+
+    expect(ReminderLog::pluck('termin_id')->all())->toBe([$a->termins()->first()->id]);
+});
+
+it('kesepakatan selesai bila addendum menyisakan termin yang semuanya sudah selesai', function () {
+    [$owner, $a] = f4Aktif();
+    $a->termins()->first()->update(['status' => 'selesai']);
+
+    $v2 = f4Propose($owner, $a, ['total_amount' => '500.000', 'termin' => [
+        ['title' => 'Uang muka', 'amount' => '500.000', 'due_date' => '2026-11-20'],
+    ]]);
+    $this->post(f2Url($v2->id), ['decision' => 'setuju'])->assertOk();
+
+    expect($a->fresh()->status)->toBe('selesai');
+});
+
+it('termin dan bukti tetap terlihat setelah kesepakatan selesai', function () {
+    [$owner, $a] = f4Aktif();
+    $a->termins()->update(['status' => 'selesai']);
+    $a->update(['status' => 'selesai']);
+
+    $this->actingAs($owner)->get(route('agreements.show', $a))->assertOk()
+        ->assertSee(route('termin.show', $a->termins()->first()), false);
+});
+
+it('menolak isian harga dan termin yang bentuknya salah tanpa galat server', function (array $over) {
+    [$owner, $a] = f4Aktif();
+
+    $this->actingAs($owner)->post(route('addendum.store', $a), f4Form($over))->assertRedirect()->assertSessionHasErrors();
+    expect($a->versions()->count())->toBe(1);
+})->with([
+    'harga berupa array' => [['total_amount' => ['1']]],
+    'termin berupa teks' => [['termin' => 'x']],
+    'baris berupa teks' => [['termin' => ['x']]],
+    'judul dan nominal berupa array' => [['termin' => [['title' => ['x'], 'amount' => ['1'], 'due_date' => ['2026-11-20']]]]],
+    'nominal melebihi batas integer' => [['termin' => [
+        ['title' => 'A', 'amount' => '99999999999999999999', 'due_date' => '2026-11-20'],
+        ['title' => 'B', 'amount' => '99999999999999999999', 'due_date' => '2026-11-20'],
+    ]]],
+]);

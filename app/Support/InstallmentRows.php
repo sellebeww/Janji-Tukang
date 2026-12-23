@@ -13,11 +13,12 @@ class InstallmentRows
     public static function fromInput(mixed $input, int $total): array
     {
         // Baris kosong diabaikan; angka dibersihkan lewat Rupiah::parse.
-        $rows = collect($input ?? [])
+        $rows = collect(is_array($input) ? $input : [])
+            ->filter(fn ($r) => is_array($r))
             ->filter(fn ($r) => filled($r['title'] ?? null) || filled($r['amount'] ?? null))
             ->take(self::MAX_ROWS)
             ->map(fn ($r) => [
-                'title' => trim((string) ($r['title'] ?? '')),
+                'title' => is_string($r['title'] ?? null) ? trim($r['title']) : null,
                 'amount' => Rupiah::parse($r['amount'] ?? null),
                 'due_date' => $r['due_date'] ?? null,
             ])->values();
@@ -25,7 +26,7 @@ class InstallmentRows
         Validator::make(['termin' => $rows->all()], [
             'termin' => ['required', 'array', 'min:1'],
             'termin.*.title' => ['required', 'string', 'max:150'],
-            'termin.*.amount' => ['required', 'integer', 'min:1'],
+            'termin.*.amount' => ['required', 'integer', 'min:1', 'max:'.config('janji.money_max')],
             'termin.*.due_date' => ['required', 'date_format:Y-m-d'],
         ], [
             'termin.required' => 'Isi minimal satu termin.',
@@ -33,6 +34,7 @@ class InstallmentRows
             'termin.*.title.required' => 'Judul termin wajib diisi.',
             'termin.*.amount.required' => 'Nominal termin harus angka bulat rupiah.',
             'termin.*.amount.integer' => 'Nominal termin harus angka bulat rupiah.',
+            'termin.*.amount.max' => 'Nominal termin terlalu besar.',
             'termin.*.amount.min' => 'Nominal termin harus lebih dari nol.',
             'termin.*.due_date.required' => 'Tanggal jatuh tempo wajib diisi.',
             'termin.*.due_date.date_format' => 'Tanggal jatuh tempo tidak valid.',

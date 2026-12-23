@@ -1,6 +1,9 @@
 <?php
 
+use App\Models\Agreement;
 use App\Models\User;
+
+require_once __DIR__.'/Fase2/Helpers.php';
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -82,4 +85,24 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect('/profile');
 
     $this->assertNotNull($user->fresh());
+});
+
+test('akun yang hanya punya draf bisa dihapus beserta drafnya', function () {
+    $user = User::factory()->create();
+    Agreement::create(['user_id' => $user->id, 'creator_role' => 'pemilik', 'title' => 'Draf', 'counterparty_name' => 'Pak Budi']);
+
+    $this->actingAs($user)->delete('/profile', ['password' => 'password'])->assertSessionHasNoErrors()->assertRedirect('/');
+
+    expect($user->fresh())->toBeNull()->and(Agreement::count())->toBe(0);
+});
+
+test('akun dengan kesepakatan yang sudah diajukan tidak bisa dihapus', function () {
+    $user = User::factory()->create();
+    f2Submitted($user);
+
+    $this->actingAs($user)->from('/profile')->delete('/profile', ['password' => 'password'])
+        ->assertSessionHasErrorsIn('userDeletion', 'password')->assertRedirect('/profile');
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->fresh())->not->toBeNull()->and(Agreement::count())->toBe(1);
 });

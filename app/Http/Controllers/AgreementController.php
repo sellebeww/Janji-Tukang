@@ -19,6 +19,8 @@ class AgreementController extends Controller
         return view('agreements.index', [
             'agreements' => $request->user()->hasMany(Agreement::class)->latest()->get(),
             'reminders' => ReminderLog::whereNull('sent_at')
+                // jelang yang sudah lewat digantikan pengingat "lewat"
+                ->where(fn ($q) => $q->where('kind', 'lewat')->orWhereHas('termin', fn ($q) => $q->whereDate('due_date', '>=', today())))
                 ->whereHas('termin', fn ($q) => $q->where('status', '!=', 'selesai')
                     ->whereHas('agreement', fn ($q) => $q->where('user_id', $request->user()->id)))
                 ->with('termin.agreement')->get()->sortBy('termin.due_date'),

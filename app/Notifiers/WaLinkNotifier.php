@@ -8,9 +8,7 @@ class WaLinkNotifier implements ConfirmationNotifier
     public function send(?string $phone, string $text): ?string
     {
         $digits = preg_replace('/\D/', '', (string) $phone);
-        if (str_starts_with($digits, '0')) {
-            $digits = '62'.substr($digits, 1);
-        }
+        $digits = preg_replace('/^0|^(?=8)/', '62', $digits); // 0812... dan 812... -> 62812...
 
         return 'https://wa.me/'.$digits.'?text='.rawurlencode($text);
     }

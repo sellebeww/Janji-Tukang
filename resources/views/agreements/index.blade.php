@@ -14,7 +14,6 @@
     <span><a class="btn btn-outline-secondary" href="{{ route('draft.form') }}">Dari cerita</a>
     <a class="btn btn-primary" href="{{ route('wizard.baru') }}">Buat baru</a></span>
 </div>
-@if (session('status')) <div class="alert alert-success">{{ session('status') }}</div> @endif
 @if ($reminders->isNotEmpty())
 <div class="card card-body mb-3 border-warning">
     <h2 class="h6">Perlu diingatkan</h2>

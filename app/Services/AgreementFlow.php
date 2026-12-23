@@ -71,7 +71,7 @@ class AgreementFlow
     }
 
     /** Keputusan pihak lawan lewat token. Dipanggil di dalam ConfirmationLink::consume. */
-    public function counterpartyDecides(ConfirmationToken $token, string $decision, ?string $ip, ?string $userAgent): void
+    public function counterpartyDecides(ConfirmationToken $token, string $decision, ?string $ip, ?string $userAgent, ?string $note = null): void
     {
         $version = AgreementVersion::findOrFail($token->target_id);
         $agreement = Agreement::whereKey($version->agreement_id)->lockForUpdate()->firstOrFail();
@@ -81,7 +81,7 @@ class AgreementFlow
             throw new LinkException('target');
         }
 
-        $this->record($version, $agreement->counterpartyRole(), $decision, $ip, $userAgent);
+        $this->record($version, $agreement->counterpartyRole(), $decision, $ip, $userAgent, $decision === 'tolak' ? $note : null);
 
         if ($decision === 'setuju') {
             $agreement->update(['status' => 'aktif']);
@@ -92,12 +92,13 @@ class AgreementFlow
         }
     }
 
-    private function record(AgreementVersion $version, string $party, string $decision, ?string $ip, ?string $userAgent): void
+    private function record(AgreementVersion $version, string $party, string $decision, ?string $ip, ?string $userAgent, ?string $note = null): void
     {
         VersionConfirmation::create([
             'agreement_version_id' => $version->id,
             'party' => $party,
             'decision' => $decision,
+            'note' => $note,
             'ip' => $ip,
             'user_agent' => $userAgent ? Str::limit($userAgent, 255, '') : null,
         ]);

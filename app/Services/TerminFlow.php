@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\LinkException;
 use App\Models\Agreement;
 use App\Models\AgreementVersion;
+use App\Models\ReminderLog;
 use App\Models\Termin;
 use App\Models\TerminConfirmation;
 use App\Models\TerminPhoto;
@@ -73,14 +74,23 @@ class TerminFlow
         if ($this->conflicts($agreement, $version->installments)) {
             throw new LinkException('target'); // keadaan berubah sejak usulan dibuat; pembuat perlu mengusulkan ulang
         }
-        $count = count($version->installments);
-        $agreement->termins()->where('position', '>', $count)->delete();
+        foreach ($agreement->termins()->get() as $t) {
+            $new = $version->installments[$t->position - 1] ?? null;
+            if ($new && $new['due_date'] === $t->due_date->toDateString()) {
+                continue;
+            }
+            ReminderLog::where('termin_id', $t->id)->delete(); // jatuh tempo baru perlu pengingat baru
+            if (! $new) {
+                $t->delete();
+            }
+        }
         foreach ($version->installments as $i => $row) {
             $agreement->termins()->updateOrCreate(['position' => $i + 1], [
                 'agreement_version_id' => $version->id,
                 'title' => $row['title'], 'amount' => $row['amount'], 'due_date' => $row['due_date'],
             ]);
         }
+        $this->finishIfDone($agreement); // addendum bisa membuang satu-satunya termin yang belum selesai
     }
 
     public function addPhoto(Termin $termin, string $kind, UploadedFile $file, User $by): TerminPhoto
@@ -115,9 +125,9 @@ class TerminFlow
             $termin = $this->lock($photo->termin);
             $this->assertEditable($termin);
             $photo->delete();
-            Storage::disk('local')->delete($photo->path);
             $this->refreshStatus($termin);
         });
+        Storage::disk('local')->delete($photo->path); // setelah commit: bila transaksi batal, file tetap ada
     }
 
     /** Tutup termin dari satu pihak. Syarat: bukti lengkap. Konfirmasi kedua -> selesai. */
@@ -136,18 +146,27 @@ class TerminFlow
                 'termin_id' => $termin->id, 'party' => $party, 'ip' => $ip,
                 'user_agent' => $userAgent ? Str::limit($userAgent, 255, '') : null,
             ]);
-            if ($termin->confirmations()->count() === 2) {
+            // Baca dengan lock: snapshot transaksi MySQL bisa belum memuat konfirmasi pihak lain yang baru masuk.
+            if ($termin->confirmations()->lockForUpdate()->count() === 2) {
                 $termin->update(['status' => 'selesai']);
-                if ($termin->agreement->termins()->where('status', '!=', 'selesai')->doesntExist()) {
-                    $termin->agreement->update(['status' => 'selesai']);
-                }
+                $this->finishIfDone($termin->agreement);
             }
         });
     }
 
+    /** Kesepakatan dikunci lebih dulu, urutan yang sama dengan AgreementFlow, supaya addendum dan termin tidak saling menimpa. */
     private function lock(Termin $termin): Termin
     {
-        return Termin::with('agreement')->whereKey($termin->id)->lockForUpdate()->firstOrFail();
+        $agreement = Agreement::whereKey($termin->agreement_id)->lockForUpdate()->firstOrFail();
+
+        return Termin::whereKey($termin->id)->lockForUpdate()->firstOrFail()->setRelation('agreement', $agreement);
+    }
+
+    private function finishIfDone(Agreement $agreement): void
+    {
+        if ($agreement->termins()->where('status', '!=', 'selesai')->lockForUpdate()->doesntExist()) {
+            $agreement->update(['status' => 'selesai']);
+        }
     }
 
     private function assertEditable(Termin $termin): void

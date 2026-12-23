@@ -64,3 +64,14 @@ it('transcriber hanya fake', function () {
     expect(app(Transcriber::class))->toBeInstanceOf(FakeTranscriber::class)
         ->and(app(Transcriber::class)->transcribe('/x.m4a'))->toBeString()->not->toBeEmpty();
 });
+
+it('isian tinjauan tidak hilang saat validasi simpan gagal', function () {
+    $this->actingAs(User::factory()->create())->from(route('draft.form'))->followingRedirects()
+        ->post(route('draft.simpan'), [
+            'creator_role' => 'tukang', 'title' => 'Pasang kanopi', 'counterparty_name' => 'Bu Sari',
+            'scope' => 'Kanopi 3x4', 'total_amount' => '2.000.000',
+            'termin' => [['title' => 'DP kanopi', 'amount' => '500.000', 'due_date' => '2026-11-20']],
+        ])
+        ->assertOk()->assertSee('Tinjau dan sunting draf')->assertSee('Pasang kanopi')->assertSee('DP kanopi')
+        ->assertSee('harus sama dengan total');
+});

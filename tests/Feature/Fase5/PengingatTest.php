@@ -4,6 +4,7 @@ use App\Jobs\SendNotification;
 use App\Models\ReminderLog;
 use App\Models\User;
 use App\Notifiers\ConfirmationNotifier;
+use App\Notifiers\WaLinkNotifier;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -84,3 +85,18 @@ it('driver sms dan whatsapp_api hanya mengantre job nonaktif tanpa memanggil lay
 
     Http::assertNothingSent();
 });
+
+it('hanya menampilkan pengingat lewat bila pengingat jelang tidak sempat dikirim', function () {
+    [$owner] = f5Aktif();
+    Carbon::setTestNow('2026-11-19');
+    $this->artisan('janji:pengingat');
+    Carbon::setTestNow('2026-11-25');
+    $this->artisan('janji:pengingat');
+
+    $reminders = $this->actingAs($owner)->get('/kesepakatan')->viewData('reminders');
+    expect($reminders->pluck('kind')->all())->toBe(['lewat']);
+});
+
+it('menormalkan nomor WhatsApp Indonesia', function (string $phone) {
+    expect((new WaLinkNotifier)->send($phone, 'halo'))->toBe('https://wa.me/62812345678?text=halo');
+})->with(['0812-345-678', '+62 812 345 678', '812345678']);
