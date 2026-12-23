@@ -92,6 +92,8 @@ class KonfirmasiController extends Controller
 
     private function storeTermin(Request $request, string $token, ConfirmationLink $links, TerminFlow $flow)
     {
+        $request->validate(['decision' => ['required', 'in:setuju']]);
+
         try {
             $termin = $links->consume($token, ConfirmationLink::KONFIRMASI_TERMIN, function ($t) use ($request, $flow) {
                 $termin = Termin::with('agreement')->findOrFail($t->target_id);
@@ -130,9 +132,9 @@ class KonfirmasiController extends Controller
         return $this->noStore(response()->view('konfirmasi.tidak-berlaku', ['reason' => $e->reason], $status));
     }
 
-    // Token ada di URL: jangan di-cache dan jangan bocor lewat Referer.
+    // Token ada di URL: jangan di-cache, jangan bocor lewat Referer, jangan dibingkai situs lain (clickjacking).
     private function noStore(Response $r): Response
     {
-        return $r->withHeaders(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex']);
+        return $r->withHeaders(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex', 'X-Frame-Options' => 'DENY']);
     }
 }

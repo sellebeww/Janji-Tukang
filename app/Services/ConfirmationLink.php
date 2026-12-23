@@ -16,11 +16,15 @@ class ConfirmationLink
 
     public const KONFIRMASI_TERMIN = 'konfirmasi_termin';
 
-    /** Terbitkan tautan. URL lengkap hanya ada di nilai kembalian ini. */
+    /** Terbitkan tautan dan cabut tautan lama untuk target yang sama. URL lengkap hanya ada di nilai kembalian ini. */
     public function issue(string $purpose, int $targetId): string
     {
         $raw = Str::random(48);
         $expires = now()->addDays(config('janji.token_ttl_days'));
+
+        ConfirmationToken::where('purpose', $purpose)->where('target_id', $targetId)
+            ->whereNull('used_at')->where('expires_at', '>', now())
+            ->update(['expires_at' => now()->subSecond()]);
 
         ConfirmationToken::create([
             'token_hash' => hash('sha256', $raw),

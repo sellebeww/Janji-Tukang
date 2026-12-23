@@ -95,13 +95,13 @@ it('tautan tidak bisa dipakai ulang', function () {
     expect(VersionConfirmation::where('party', 'tukang')->count())->toBe(1)->and($a->fresh()->status)->toBe('aktif');
 });
 
-it('dua konfirmasi berurutan dengan dua tautan berbeda: hanya satu berhasil', function () {
+it('dua tautan berbeda untuk satu versi: hanya tautan terbaru yang berhasil', function () {
     [$a, $v] = f2Submitted();
     $url1 = f2Url($v->id);
     $url2 = f2Url($v->id);
 
-    $this->post($url1, ['decision' => 'setuju'])->assertOk();
-    $this->post($url2, ['decision' => 'setuju'])->assertStatus(410); // kesepakatan tak lagi menunggu
+    $this->post($url1, ['decision' => 'setuju'])->assertStatus(410); // dicabut saat tautan kedua dibuat
+    $this->post($url2, ['decision' => 'setuju'])->assertOk();
 
     expect(VersionConfirmation::where('party', 'tukang')->count())->toBe(1);
 });
