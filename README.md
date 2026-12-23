@@ -12,10 +12,10 @@ Catatan kesepakatan kerja renovasi kecil antara pemilik rumah dan tukang atau ma
 ![Vite](https://img.shields.io/badge/Vite-8-111113?style=flat-square&logo=vite&logoColor=F59E0B)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3-111113?style=flat-square&logo=tailwindcss&logoColor=F59E0B)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-111113?style=flat-square&logo=bootstrap&logoColor=F59E0B)
-![Pest](https://img.shields.io/badge/Pest-102%20uji-F59E0B?style=flat-square&labelColor=111113)
+![Pest](https://img.shields.io/badge/Pest-122%20uji-F59E0B?style=flat-square&labelColor=111113)
 ![Pihak lawan](https://img.shields.io/badge/pihak%20lawan-tanpa%20akun-16A34A?style=flat-square&labelColor=111113)
 
-**[Masalah](#masalah)** · **[Tampilan](#tampilan)** · **[Fitur](#fitur-utama)** · **[Alur](#alur)** · **[Menjalankan](#menjalankan)** · **[Arsitektur](#arsitektur-singkat)** · **[Batasan](#batasan)**
+**[Masalah](#masalah)** · **[Tampilan](#tampilan)** · **[Fitur](#fitur-utama)** · **[Alur](#alur)** · **[Demo lokal](#demo-lokal)** · **[Deploy](#deploy)** · **[Arsitektur](#arsitektur-singkat)** · **[Batasan](#batasan)**
 
 </div>
 
@@ -79,25 +79,41 @@ stateDiagram-v2
     selesai --> [*]
 ```
 
-## Menjalankan
+## Demo lokal
 
-Prasyarat: PHP 8.4, Composer, Node.js, dan MySQL.
+Prasyarat: PHP 8.4 (dengan `gd`, `exif`, `pdo_sqlite`), Composer, dan Node.js. Demo memakai SQLite, jadi MySQL tidak perlu disiapkan.
 
 ```bash
 composer install
 npm install && npm run build               # wajib: halaman login, daftar, dan profil memakai aset Vite
 cp .env.example .env && php artisan key:generate
-# buat database MySQL `janji_tukang` dan `janji_tukang_test`, lalu atur DB_* di .env
+touch database/database.sqlite
 php artisan migrate
-php artisan db:seed --class=DemoSeeder     # data contoh (opsional)
+php artisan db:seed --class=DemoSeeder
 php artisan serve
+```
+
+Buka `http://localhost:8000`, lalu masuk dengan `demo@janjitukang.test` / `password`. Semua data karangan, dan foto buktinya gambar yang dibuat kode.
+
+| Kesepakatan contoh | Status | Yang bisa dicoba |
+|---|---|---|
+| Perbaikan talang bocor | draf | Melanjutkan wizard lalu mengajukan |
+| Cat ulang pagar depan | menunggu konfirmasi | Menyetujui atau meminta perubahan sebagai tukang |
+| Keramik kamar mandi | aktif | Termin selesai, termin dengan bukti lengkap, addendum yang menunggu, dan pengingat |
+
+Seeder mencetak tiga tautan pihak lawan. Buka di jendela penyamaran, dengan host yang sama dengan `APP_URL` saat seeder dijalankan, karena tautan ditandatangani untuk host itu. Tiap tautan hanya bisa dipakai sekali untuk konfirmasi. Tautan baru bisa dibuat dari halaman kesepakatan atau termin.
+
+Seeder tidak menambah data bila akun demo sudah ada. Untuk mengulang dari awal, jalankan `php artisan migrate:fresh --seed --seeder=DemoSeeder`. **Perintah itu menghapus seluruh isi database.**
+
+### Pengembangan
+
+Untuk memakai MySQL seperti di produksi, buat database `janji_tukang`, lalu atur `DB_*` di `.env`. Tes selalu butuh database MySQL `janji_tukang_test`.
+
+```bash
+npm run dev                                # Vite me-refresh otomatis
 php artisan schedule:work                  # pengingat harian 07:00 (atau: php artisan janji:pengingat)
 php artisan queue:work                     # hanya bila memakai driver sms / whatsapp_api
 ```
-
-Untuk mengembangkan tampilan, jalankan `npm run dev` agar Vite me-refresh otomatis.
-
-Akun contoh dari `DemoSeeder`: `demo@janjitukang.test` / `password`. Seeder juga mencetak tautan konfirmasi pihak lawan. Tautan itu bertanda tangan untuk host tertentu, jadi buka dengan host yang sama dengan `APP_URL` saat seeder dijalankan.
 
 ### Pengaturan
 
@@ -110,7 +126,121 @@ Ada di `config/janji.php`.
 | `JANJI_RATE_PER_MINUTE` | `10` | Batas permintaan per menit |
 | `JANJI_REMINDER_DAYS` | `2` | Berapa hari sebelum jatuh tempo pengingat muncul |
 | `JANJI_DRAFTER` | `manual` | Pembuat draf dari cerita: `manual` atau `llm` |
+| `TRUSTED_PROXIES` | kosong | Proxy yang dipercaya (`config/trustedproxy.php`). Isi `REMOTE_ADDR` hanya bila aplikasi selalu di belakang proxy |
 | `ANTHROPIC_API_KEY`, `JANJI_LLM_MODEL` | kosong, `claude-sonnet-5-5` | Dipakai hanya bila `JANJI_DRAFTER=llm`. Tanpa kunci, draf jatuh ke `manual` |
+
+## Deploy
+
+Belum ada demo publik. Ganti `<domain-anda>` dengan domain milik Anda. Langkah Railway dan Render disusun dari dokumentasi resmi masing-masing dan belum pernah dijalankan untuk proyek ini.
+
+> [!WARNING]
+> `composer audit` masih melaporkan advisory pada paket di `composer.lock`. Perbarui paket dan jalankan ulang tes sebelum membuka aplikasi ke publik. Rinciannya, beserta daftar wajib produksi, ada di [docs/SECURITY.md](docs/SECURITY.md).
+
+Yang dibutuhkan di semua tempat:
+
+- PHP 8.4 dengan `gd`, `exif`, `mbstring`, dan `pdo_mysql`, ditambah MySQL.
+- **Penyimpanan permanen untuk `storage/app/private`.** Foto bukti disimpan di sana. Tanpa disk permanen, foto hilang setiap deploy. Cadangkan folder ini bersama database.
+- Satu proses penjadwal untuk pengingat harian. Queue worker hanya perlu bila memakai driver `sms` / `whatsapp_api`.
+- `APP_KEY` yang tetap. Buat sekali dengan `php artisan key:generate --show`. Bila diganti, semua tautan yang beredar mati.
+
+```ini
+APP_NAME="Janji Tukang"
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=                        # hasil key:generate --show, jangan di-commit
+APP_URL=https://<domain-anda>
+APP_LOCALE=id
+DB_CONNECTION=mysql
+SESSION_SECURE_COOKIE=true
+```
+
+### VPS (Nginx + PHP-FPM)
+
+```bash
+git clone https://github.com/sellebeww/Janji-Tukang.git /var/www/janji-tukang
+cd /var/www/janji-tukang
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+cp .env.example .env            # lalu isi nilai di atas dan DB_*
+php artisan key:generate        # hanya saat pemasangan pertama
+php artisan migrate --force
+php artisan optimize
+sudo chown -R www-data:www-data storage bootstrap/cache
+```
+
+Konfigurasi Nginx. Sesuaikan lokasi socket PHP-FPM, lalu pasang HTTPS, misalnya dengan Certbot.
+
+```nginx
+# Path /k/ memuat token konfirmasi, jadi tidak ditulis ke access log.
+map $request_uri $catat_akses {
+    ~^/k/   0;
+    default 1;
+}
+
+server {
+    listen 80;
+    server_name <domain-anda>;
+    root /var/www/janji-tukang/public;
+    index index.php;
+    client_max_body_size 12M;
+    access_log /var/log/nginx/janji-tukang.log combined if=$catat_akses;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ ^/index\.php(/|$) {
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}
+```
+
+Di `php.ini` milik FPM, atur `upload_max_filesize = 10M`, `post_max_size = 12M`, dan `memory_limit = 256M`. Untuk penjadwal, tambahkan ke crontab `www-data`:
+
+```cron
+* * * * * cd /var/www/janji-tukang && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Biarkan `TRUSTED_PROXIES` kosong bila Nginx menerima pengunjung langsung. Untuk memperbarui: `git pull`, lalu ulangi `composer install`, `npm ci && npm run build`, `migrate --force`, dan `optimize`.
+
+### Railway
+
+Railway membangun proyek Laravel dengan [Railpack](https://railpack.com/languages/php). Migrasi dan `optimize` dijalankan setiap kali aplikasi mulai.
+
+1. Buat proyek dari repo GitHub ini, lalu tambahkan layanan MySQL.
+2. Di layanan aplikasi, isi variabel di atas, ditambah:
+
+   ```ini
+   DB_URL=${{MySQL.MYSQL_URL}}
+   RAILPACK_PHP_EXTENSIONS=gd,exif
+   LOG_CHANNEL=stderr
+   TRUSTED_PROXIES=REMOTE_ADDR
+   ```
+
+   `MySQL` adalah nama layanan database. Sesuaikan bila namanya berbeda.
+3. Pasang **volume** ke layanan aplikasi dengan mount path `/app/storage/app/private`.
+4. Di **Settings > Networking**, buat domain, isi `APP_URL` dengan domain itu, lalu deploy ulang.
+5. Buat layanan kedua dari repo yang sama untuk penjadwal. Pakai variabel yang sama dan start command `php artisan schedule:work`. Layanan ini tidak perlu domain atau volume.
+
+Setelah jalan, setujui satu kesepakatan uji dan cek kolom `ip` di tabel `version_confirmations`. Bila isinya bukan IP Anda, rantai proxy lebih dari satu lapis dan `TRUSTED_PROXIES` perlu disesuaikan.
+
+### Render
+
+Render [tidak mendukung PHP secara native](https://render.com/docs/language-support), jadi butuh `Dockerfile`, yang belum ada di repo ini. MySQL juga harus dijalankan sebagai [private service](https://render.com/docs/deploy-mysql), dan [disk permanen](https://render.com/docs/disks) untuk foto hanya ada di layanan berbayar. Untuk proyek ini, VPS atau Railway lebih sederhana.
+
+### Mengisi data demo di server
+
+```bash
+php artisan db:seed --class=DemoSeeder --force
+```
+
+Jalankan hanya di server khusus demo, bukan yang berisi data pengguna. Saat `APP_ENV=production`, seeder membuat kata sandi acak dan mencetaknya sekali di terminal. Di Railway, jalankan di dalam container (`railway ssh`) supaya foto masuk ke volume.
 
 ## Arsitektur singkat
 
@@ -146,7 +276,7 @@ Gerak (muncul bertahap, tombol berputar saat kirim) otomatis mati bila pengguna 
 php artisan test
 ```
 
-118 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
+122 tes memakai MySQL `janji_tukang_test`. Tidak ada tes yang memanggil layanan luar (HTTP difake). Vite dimatikan di `TestCase`, jadi tes tidak butuh `npm run build`. Itu juga berarti tes tidak memeriksa tampilan.
 
 ## Keputusan
 
@@ -158,7 +288,7 @@ Lengkap di [docs/DECISIONS.md](docs/DECISIONS.md). Keamanan tautan dan foto: [do
 - Hash mendeteksi, tidak mencegah, perubahan lewat SQL mentah (tidak ada trigger DB).
 - Kode versi adalah penanda integritas internal, bukan tanda tangan elektronik.
 - Pengingat butuh pembuat menekan tombol. Driver `sms`/`whatsapp_api` hanya kerangka, nonaktif, belum ada klien.
-- Bootstrap masih dimuat dari CDN tanpa SRI, jadi halaman aplikasi dan halaman pihak lawan butuh internet.
+- Bootstrap masih dimuat dari CDN (dikunci dengan SRI), jadi halaman aplikasi dan halaman pihak lawan butuh internet.
 - Teks bawaan Breeze (form login dan daftar) masih berbahasa Inggris.
 
 ## Author & License
