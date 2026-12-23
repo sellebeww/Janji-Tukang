@@ -7,6 +7,7 @@ use App\Notifiers\LogNotifier;
 use App\Notifiers\WaLinkNotifier;
 use App\Support\Rupiah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\Finder\Finder;
 
 require_once __DIR__.'/Helpers.php';
 
@@ -134,12 +135,10 @@ it('mengurai rupiah dengan ketat', function () {
         ->and(Rupiah::parse('1500000.5'))->toBeNull()->and(Rupiah::parse('1,5'))->toBeNull()->and(Rupiah::parse(''))->toBeNull();
 });
 
-it('view tidak memuat klaim hukum terlarang (I7)', function () {
-    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(resource_path('views')));
+it('teks untuk pengguna tidak memuat klaim hukum terlarang (I7)', function () {
+    // app/Http, app/Notifiers, app/Mail: teks WhatsApp, email, dan pesan status juga dibaca pengguna.
+    $files = Finder::create()->files()->in([resource_path('views'), lang_path(), app_path('Http'), app_path('Mail'), app_path('Notifiers')]);
     foreach ($files as $f) {
-        if ($f->isFile()) {
-            expect(file_get_contents($f->getPathname()))
-                ->not->toMatch('/\bsah\b|mengikat|tanda tangan elektronik|e-?sign/i', $f->getPathname());
-        }
+        expect($f->getContents())->not->toMatch('/\bsah\b|mengikat|tanda tangan elektronik|e-?sign/i', $f->getPathname());
     }
 });

@@ -32,6 +32,7 @@ class WizardController extends Controller
             'title' => ['required', 'string', 'max:150'],
             'counterparty_name' => ['required', 'string', 'max:100'],
             'counterparty_phone' => ['nullable', 'regex:/^[0-9+\-\s]{8,20}$/'],
+            'counterparty_email' => Agreement::counterpartyEmailRules($request->user()),
             'scope' => ['required', 'string', 'max:3000'],
         ]);
 

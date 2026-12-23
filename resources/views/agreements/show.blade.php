@@ -23,6 +23,20 @@
     </div>
 @endif
 
+@if ($emailEditable)
+    <form method="POST" action="{{ route('agreements.email', $agreement) }}" class="card card-body mt-3 no-print">
+        @csrf @method('PUT')
+    <div class="mb-3">
+        <label class="form-label" for="counterparty_email">Email pihak lawan (boleh kosong, disarankan)</label>
+        <input class="form-control" type="email" id="counterparty_email" name="counterparty_email" maxlength="255" value="{{ old('counterparty_email', $agreement->counterparty_email) }}" aria-describedby="counterparty-email-help">
+        <div class="form-text" id="counterparty-email-help">Bila diisi, pihak lawan harus memasukkan kode yang dikirim ke email ini sebelum setuju. Tanpa email, catatan ditandai "identitas tidak diverifikasi".</div>
+    </div>
+        <button class="btn btn-outline-secondary">Simpan email</button>
+    </form>
+@elseif ($agreement->isDraft() && $agreement->counterparty_email)
+    <p class="small text-muted mt-2">Kode konfirmasi akan dikirim ke {{ $agreement->counterparty_email }}.</p>
+@endif
+
 @if ($pending && $agreement->status !== 'draft')
     <div class="no-print mt-3">
         @if (session('tautan'))
@@ -56,8 +70,7 @@
     <h2 class="h6 mt-4">Riwayat konfirmasi</h2>
     <ul class="list-unstyled small">
         @foreach ($confirmations as $c)
-            <li>{{ ucfirst($c->party) }}: {{ $c->decision === 'setuju' ? 'setuju' : 'minta perubahan' }}, {{ $c->created_at->translatedFormat('j M Y H:i') }} WIB
-                @if ($c->note)<br><strong>Catatan:</strong> <span style="white-space: pre-line;">{{ $c->note }}</span>@endif</li>
+            @include('partials.konfirmasi')
         @endforeach
     </ul>
 @endif

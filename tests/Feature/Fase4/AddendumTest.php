@@ -81,6 +81,7 @@ it('menjaga versi berlaku di tiap tahap: satu pihak saja tidak cukup', function 
     $this->actingAs($owner)->get(route('agreements.show', $a))->assertOk()->assertSee('versi 1 tetap berlaku', false)->assertSee('Perubahan kesepakatan');
 
     // Tahap 2: pihak lawan setuju -> v2 berlaku, termin ikut.
+    auth()->logout(); // pihak lawan, bukan pembuat
     $this->post(f2Url($v2->id), ['decision' => 'setuju'])->assertOk()->assertSee('Perubahan kesepakatan sekarang berlaku');
     $a = $a->fresh();
     expect($a->effectiveVersion()->id)->toBe($v2->id)->and($a->status)->toBe('aktif')
@@ -91,6 +92,7 @@ it('mencatat penolakan dan membiarkan versi lama berlaku', function () {
     [$owner, $a, $v1] = f4Aktif();
     $v2 = f4Propose($owner, $a);
 
+    auth()->logout(); // pihak lawan, bukan pembuat
     $this->post(f2Url($v2->id), ['decision' => 'tolak'])->assertOk()->assertSee('Kesepakatan yang lama tetap berlaku');
 
     expect(VersionConfirmation::where('agreement_version_id', $v2->id)->where('party', 'tukang')->value('decision'))->toBe('tolak')
@@ -108,6 +110,7 @@ it('hanya usulan terbaru yang bisa dikonfirmasi; usulan baru menggantikan yang l
         ['title' => 'Pelunasan', 'amount' => '1.400.000', 'due_date' => '2026-12-05'],
     ]]);
 
+    auth()->logout(); // pihak lawan, bukan pembuat
     $this->post($oldUrl, ['decision' => 'setuju'])->assertStatus(410);
     expect($a->fresh()->effectiveVersion()->number)->toBe(1);
 
@@ -141,6 +144,7 @@ it('addendum setelah v1 ditolak: v1 tidak pernah berlaku, v2 mengaktifkan kesepa
     $v2 = f4Propose($owner, $a);
     expect($a->fresh()->status)->toBe('menunggu_konfirmasi')->and($a->fresh()->effectiveVersion())->toBeNull();
 
+    auth()->logout(); // pihak lawan, bukan pembuat
     $this->post(f2Url($v2->id), ['decision' => 'setuju'])->assertOk();
     expect($a->fresh()->status)->toBe('aktif')->and($a->fresh()->effectiveVersion()->id)->toBe($v2->id)
         ->and($a->fresh()->termins()->count())->toBe(2);
@@ -196,6 +200,7 @@ it('menghapus termin yang sudah punya pengingat tanpa galat di pihak lawan', fun
     $v2 = f4Propose($owner, $a, ['total_amount' => '500.000', 'termin' => [
         ['title' => 'Uang muka', 'amount' => '500.000', 'due_date' => '2026-11-20'],
     ]]);
+    auth()->logout(); // pihak lawan, bukan pembuat
     $this->post(f2Url($v2->id), ['decision' => 'setuju'])->assertOk();
 
     expect($a->termins()->count())->toBe(1)->and(ReminderLog::count())->toBe(0);
@@ -211,6 +216,7 @@ it('jatuh tempo yang diundur lewat addendum bisa diingatkan lagi', function () {
         ['title' => 'Uang muka', 'amount' => '500.000', 'due_date' => '2026-11-20'],
         ['title' => 'Pelunasan', 'amount' => '1.300.000', 'due_date' => '2026-12-25'],
     ]]);
+    auth()->logout(); // pihak lawan, bukan pembuat
     $this->post(f2Url($v2->id), ['decision' => 'setuju'])->assertOk();
 
     expect(ReminderLog::pluck('termin_id')->all())->toBe([$a->termins()->first()->id]);
@@ -223,6 +229,7 @@ it('kesepakatan selesai bila addendum menyisakan termin yang semuanya sudah sele
     $v2 = f4Propose($owner, $a, ['total_amount' => '500.000', 'termin' => [
         ['title' => 'Uang muka', 'amount' => '500.000', 'due_date' => '2026-11-20'],
     ]]);
+    auth()->logout(); // pihak lawan, bukan pembuat
     $this->post(f2Url($v2->id), ['decision' => 'setuju'])->assertOk();
 
     expect($a->fresh()->status)->toBe('selesai');

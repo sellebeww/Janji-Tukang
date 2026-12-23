@@ -21,6 +21,11 @@
         <input class="form-control" id="counterparty_name" name="counterparty_name" maxlength="100" value="{{ old('counterparty_name') }}" required></div>
     <div class="mb-3"><label class="form-label" for="counterparty_phone">Nomor WhatsApp pihak lawan (boleh kosong)</label>
         <input class="form-control" id="counterparty_phone" name="counterparty_phone" inputmode="tel" value="{{ old('counterparty_phone') }}"></div>
+    <div class="mb-3">
+        <label class="form-label" for="counterparty_email">Email pihak lawan (boleh kosong, disarankan)</label>
+        <input class="form-control" type="email" id="counterparty_email" name="counterparty_email" maxlength="255" value="{{ old('counterparty_email') }}" aria-describedby="counterparty-email-help">
+        <div class="form-text" id="counterparty-email-help">Bila diisi, pihak lawan harus memasukkan kode yang dikirim ke email ini sebelum setuju. Tanpa email, catatan ditandai "identitas tidak diverifikasi".</div>
+    </div>
     <div class="mb-3"><label class="form-label" for="scope">Isi pekerjaan</label>
         <textarea class="form-control" id="scope" name="scope" rows="6" maxlength="3000" required>{{ old('scope', $draft['scope']) }}</textarea></div>
     <div class="mb-3"><label class="form-label" for="total_amount">Total harga</label>

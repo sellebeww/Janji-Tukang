@@ -39,6 +39,7 @@ class AgreementController extends Controller
             'agreement' => $agreement,
             's' => $agreement->summary(),
             'confirmations' => $confirmations,
+            'emailEditable' => ! $agreement->isDraft() && ! $agreement->effectiveVersion(),
             'pending' => $pending = $agreement->pendingVersion(),
             'pendingDiff' => $pending?->number > 1 ? $pending->diffFrom($agreement->effectiveVersion()) : null,
             'termins' => $agreement->termins()->with(['photos', 'confirmations'])->get(),
@@ -52,6 +53,15 @@ class AgreementController extends Controller
 
         return redirect()->route('agreements.show', $agreement)
             ->with('status', 'Kesepakatan diajukan. Kirim tautan ke pihak lawan.');
+    }
+
+    public function updateEmail(Request $request, Agreement $agreement, AgreementFlow $flow): RedirectResponse
+    {
+        $this->authorize('view', $agreement);
+        $data = $request->validate(['counterparty_email' => Agreement::counterpartyEmailRules($request->user())]);
+        $flow->setCounterpartyEmail($agreement, $data['counterparty_email'] ?? null);
+
+        return redirect()->route('agreements.show', $agreement)->with('status', 'Email pihak lawan disimpan.');
     }
 
     /** Buat tautan baru + teks siap kirim. Tautan hanya ditampilkan sekali. */

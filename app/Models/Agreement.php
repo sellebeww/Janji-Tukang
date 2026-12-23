@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\LinkException;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,30 @@ class Agreement extends Model
     public function counterpartyRole(): string
     {
         return $this->creator_role === 'pemilik' ? 'tukang' : 'pemilik';
+    }
+
+    /** @return list<mixed> aturan validasi email pihak lawan; email pembuat sendiri ditolak. */
+    public static function counterpartyEmailRules(User $creator): array
+    {
+        return ['nullable', 'string', 'email', 'max:255', function (string $attribute, string $value, \Closure $fail) use ($creator) {
+            if (strcasecmp($value, $creator->email) === 0) {
+                $fail('Isi email milik pihak lawan, bukan email Anda sendiri.');
+            }
+        }];
+    }
+
+    /** Untuk halaman pihak lawan: tautan bisa saja diteruskan ke orang lain. */
+    public function maskedCounterpartyEmail(): ?string
+    {
+        return $this->counterparty_email ? preg_replace('/(?<=.).(?=.*@)/u', '*', $this->counterparty_email) : null;
+    }
+
+    /** Bila email pihak lawan diisi, keputusan pihak lawan wajib disertai verifikasi email yang sama. */
+    public function assertCounterpartyVerified(?string $verifiedEmail): void
+    {
+        if ($this->counterparty_email !== null && $this->counterparty_email !== $verifiedEmail) {
+            throw new LinkException('target');
+        }
     }
 
     public function isDraft(): bool

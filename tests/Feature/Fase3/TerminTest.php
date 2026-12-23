@@ -68,6 +68,7 @@ it('menolak penutupan termin tanpa foto sebelum dan sesudah', function () {
     $this->actingAs($owner)->post(route('termin.konfirmasi', $t))->assertSessionHasErrors('termin');
 
     // tautan yang diterbitkan paksa pun tidak bisa menutup termin
+    auth()->logout();
     $url = app(ConfirmationLink::class)->issue(ConfirmationLink::KONFIRMASI_TERMIN, $t->id);
     $this->get($url)->assertStatus(410);
     $this->post($url, ['decision' => 'setuju'])->assertStatus(410);

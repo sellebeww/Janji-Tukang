@@ -31,6 +31,7 @@ return [
     'uploaded' => ':Attribute gagal diunggah.',
 
     'attributes' => [
+        'counterparty_email' => 'email pihak lawan',
         'counterparty_name' => 'nama pihak lawan',
         'counterparty_phone' => 'nomor WhatsApp',
         'creator_role' => 'peran Anda',

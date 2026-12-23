@@ -36,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/kesepakatan/{agreement}/termin', [WizardController::class, 'saveTermin']);
     Route::post('/kesepakatan/{agreement}/ajukan', [AgreementController::class, 'submit'])->name('agreements.submit');
     Route::post('/kesepakatan/{agreement}/tautan', [AgreementController::class, 'link'])->name('agreements.link');
+    Route::put('/kesepakatan/{agreement}/email', [AgreementController::class, 'updateEmail'])->name('agreements.email');
     Route::get('/kesepakatan/{agreement}/ubah', [AddendumController::class, 'create'])->name('addendum.create');
     Route::post('/kesepakatan/{agreement}/ubah', [AddendumController::class, 'store'])->name('addendum.store');
     Route::get('/kesepakatan/{agreement}/riwayat', [AddendumController::class, 'history'])->name('agreements.riwayat');
@@ -53,6 +54,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['throttle:konfirmasi', 'signed'])->group(function () {
     Route::get('/k/{token}', [KonfirmasiController::class, 'show'])->name('konfirmasi.show');
     Route::post('/k/{token}', [KonfirmasiController::class, 'store'])->name('konfirmasi.store');
+    Route::post('/k/{token}/kode', [KonfirmasiController::class, 'sendCode'])->name('konfirmasi.kode');
 });
 
 // Foto untuk pihak lawan: tanda tangan + token masih berlaku. Limiter terpisah karena satu halaman memuat banyak foto.

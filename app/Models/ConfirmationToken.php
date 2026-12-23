@@ -10,5 +10,5 @@ class ConfirmationToken extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['expires_at' => 'datetime', 'used_at' => 'datetime'];
+    protected $casts = ['expires_at' => 'datetime', 'used_at' => 'datetime', 'otp_expires_at' => 'datetime'];
 }

@@ -20,8 +20,7 @@
             @endif
             <ul class="list-unstyled small mb-0">
                 @foreach ($v->confirmations as $c)
-                    <li>{{ ucfirst($c->party) }}: {{ $c->decision === 'setuju' ? 'setuju' : 'minta perubahan' }}, {{ $c->created_at->translatedFormat('j M Y H:i') }} WIB
-                        @if ($c->note)<br><strong>Catatan:</strong> <span style="white-space: pre-line;">{{ $c->note }}</span>@endif</li>
+                    @include('partials.konfirmasi')
                 @endforeach
             </ul>
         </div>

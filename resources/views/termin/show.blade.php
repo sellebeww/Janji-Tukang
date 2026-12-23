@@ -25,6 +25,9 @@
         <p class="small mb-0 mt-2">
             Konfirmasi: {{ ucfirst($a->creator_role) }} {{ $done->contains($a->creator_role) ? 'sudah' : 'belum' }},
             {{ ucfirst($cp) }} {{ $done->contains($cp) ? 'sudah' : 'belum' }}.
+            @if ($cpConfirmation = $termin->confirmations->firstWhere('party', $cp))
+                <br><span class="text-muted">{{ $cpConfirmation->verified_email ? 'Kode email dimasukkan: '.$cpConfirmation->verified_email : 'Identitas '.$cp.' tidak diverifikasi (hanya lewat tautan)' }}</span>
+            @endif
         </p>
     </div>
 </article>

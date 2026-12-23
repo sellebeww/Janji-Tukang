@@ -1,6 +1,7 @@
 @extends('layouts.janji')
 @section('title', 'Cek pekerjaan')
 @section('content')
+@include('partials.errors')
 @php use App\Support\Rupiah; @endphp
 <p>{{ $termin->agreement->user->name }} mencatat bahwa pekerjaan berikut sudah selesai. Silakan cek fotonya.</p>
 <article class="card shadow-sm">
@@ -17,9 +18,16 @@
         @endforeach
     </div>
 </article>
-<form method="POST" action="{{ $url }}" class="d-grid gap-2 mt-3">
+@if ($isCreator)
+<div class="alert alert-info mt-3">Anda masuk sebagai pembuat kesepakatan ini. Hanya pihak lawan yang bisa menjawab lewat tautan ini.</div>
+@else
+@if ($email)
+    @include('partials.kode-email', ['formId' => 'form-konfirmasi'])
+@endif
+<form method="POST" action="{{ $url }}" id="form-konfirmasi" class="d-grid gap-2 mt-3">
     @csrf
     <button name="decision" value="setuju" class="btn btn-success btn-lg">Pekerjaan sudah sesuai</button>
 </form>
 <p class="small text-muted mt-3">Saat Anda menekan tombol, kami mencatat waktu, alamat IP, dan jenis perangkat Anda. <a href="{{ route('privasi') }}">Selengkapnya</a>. Tautan ini hanya bisa dipakai sekali.</p>
+@endif
 @endsection

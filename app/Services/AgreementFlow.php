@@ -70,8 +70,20 @@ class AgreementFlow
         });
     }
 
+    /** Email pihak lawan bisa diperbaiki (salah ketik) hanya sebelum ada versi yang disetujui kedua pihak. */
+    public function setCounterpartyEmail(Agreement $agreement, ?string $email): void
+    {
+        DB::transaction(function () use ($agreement, $email) {
+            $agreement = Agreement::whereKey($agreement->id)->lockForUpdate()->firstOrFail();
+            if ($agreement->effectiveVersion()) {
+                throw ValidationException::withMessages(['counterparty_email' => 'Email tidak bisa diubah lagi karena kedua pihak sudah setuju.']);
+            }
+            $agreement->update(['counterparty_email' => $email]);
+        });
+    }
+
     /** Keputusan pihak lawan lewat token. Dipanggil di dalam ConfirmationLink::consume. */
-    public function counterpartyDecides(ConfirmationToken $token, string $decision, ?string $ip, ?string $userAgent, ?string $note = null): void
+    public function counterpartyDecides(ConfirmationToken $token, string $decision, ?string $ip, ?string $userAgent, ?string $note = null, ?string $verifiedEmail = null): void
     {
         $version = AgreementVersion::findOrFail($token->target_id);
         $agreement = Agreement::whereKey($version->agreement_id)->lockForUpdate()->firstOrFail();
@@ -80,8 +92,9 @@ class AgreementFlow
         if ($agreement->pendingVersion()?->id !== $version->id) {
             throw new LinkException('target');
         }
+        $agreement->assertCounterpartyVerified($verifiedEmail);
 
-        $this->record($version, $agreement->counterpartyRole(), $decision, $ip, $userAgent, $decision === 'tolak' ? $note : null);
+        $this->record($version, $agreement->counterpartyRole(), $decision, $ip, $userAgent, $decision === 'tolak' ? $note : null, $verifiedEmail);
 
         if ($decision === 'setuju') {
             $agreement->update(['status' => 'aktif']);
@@ -92,11 +105,12 @@ class AgreementFlow
         }
     }
 
-    private function record(AgreementVersion $version, string $party, string $decision, ?string $ip, ?string $userAgent, ?string $note = null): void
+    private function record(AgreementVersion $version, string $party, string $decision, ?string $ip, ?string $userAgent, ?string $note = null, ?string $verifiedEmail = null): void
     {
         VersionConfirmation::create([
             'agreement_version_id' => $version->id,
             'party' => $party,
+            'verified_email' => $verifiedEmail,
             'decision' => $decision,
             'note' => $note,
             'ip' => $ip,

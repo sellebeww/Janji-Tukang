@@ -131,9 +131,9 @@ class TerminFlow
     }
 
     /** Tutup termin dari satu pihak. Syarat: bukti lengkap. Konfirmasi kedua -> selesai. */
-    public function confirm(Termin $termin, string $party, ?string $ip, ?string $userAgent): void
+    public function confirm(Termin $termin, string $party, ?string $ip, ?string $userAgent, ?string $verifiedEmail = null): void
     {
-        DB::transaction(function () use ($termin, $party, $ip, $userAgent) {
+        DB::transaction(function () use ($termin, $party, $ip, $userAgent, $verifiedEmail) {
             $termin = $this->lock($termin);
             if ($termin->agreement->status !== 'aktif' || $termin->status !== 'bukti_lengkap') {
                 throw ValidationException::withMessages(['termin' => 'Termin belum bisa ditutup: foto sebelum dan sesudah harus ada.']);
@@ -141,9 +141,12 @@ class TerminFlow
             if ($termin->confirmations()->where('party', $party)->exists()) {
                 throw ValidationException::withMessages(['termin' => 'Konfirmasi Anda sudah tercatat.']);
             }
+            if ($party === $termin->agreement->counterpartyRole()) {
+                $termin->agreement->assertCounterpartyVerified($verifiedEmail);
+            }
 
             TerminConfirmation::create([
-                'termin_id' => $termin->id, 'party' => $party, 'ip' => $ip,
+                'termin_id' => $termin->id, 'party' => $party, 'verified_email' => $verifiedEmail, 'ip' => $ip,
                 'user_agent' => $userAgent ? Str::limit($userAgent, 255, '') : null,
             ]);
             // Baca dengan lock: snapshot transaksi MySQL bisa belum memuat konfirmasi pihak lain yang baru masuk.

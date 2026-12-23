@@ -5,20 +5,26 @@ namespace App\Http\Controllers;
 use App\Exceptions\LinkException;
 use App\Models\Agreement;
 use App\Models\AgreementVersion;
+use App\Models\ConfirmationToken;
 use App\Models\Termin;
 use App\Models\TerminPhoto;
 use App\Services\AgreementFlow;
 use App\Services\ConfirmationLink;
 use App\Services\TerminFlow;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /** Halaman pihak lawan, tanpa login. Akses hanya lewat tautan bertanda tangan + baris token. */
 class KonfirmasiController extends Controller
 {
+    private const MAX_CODES_PER_HOUR = 5;
+
     public function show(Request $request, string $token, ConfirmationLink $links)
     {
         if ($links->purposeOf($token) === ConfirmationLink::KONFIRMASI_TERMIN) {
@@ -43,6 +49,7 @@ class KonfirmasiController extends Controller
             'base' => $agreement->effectiveVersion(),
             'party' => $agreement->counterpartyRole(),
             'url' => $request->fullUrl(), // sudah bertanda tangan; dipakai sebagai action form
+            ...$this->identity($request, $token, $t, $agreement),
         ]));
     }
 
@@ -59,8 +66,9 @@ class KonfirmasiController extends Controller
         $decision = $data['decision'];
 
         try {
-            $addendum = $links->consume($token, ConfirmationLink::KONFIRMASI_VERSI, function ($t) use ($flow, $data, $request) {
-                $flow->counterpartyDecides($t, $data['decision'], $request->ip(), $request->userAgent(), $data['note'] ?? null);
+            $email = $this->verifyCounterparty($request, $links->resolve($token, ConfirmationLink::KONFIRMASI_VERSI), $links);
+            $addendum = $links->consume($token, ConfirmationLink::KONFIRMASI_VERSI, function ($t) use ($flow, $data, $request, $email) {
+                $flow->counterpartyDecides($t, $data['decision'], $request->ip(), $request->userAgent(), $data['note'] ?? null, $email);
 
                 return AgreementVersion::find($t->target_id)->kind === 'addendum';
             });
@@ -91,6 +99,7 @@ class KonfirmasiController extends Controller
 
         return $this->noStore(response()->view('konfirmasi.termin', [
             'termin' => $termin, 'photos' => $photos, 'url' => $request->fullUrl(),
+            ...$this->identity($request, $token, $t, $termin->agreement),
         ]));
     }
 
@@ -99,19 +108,103 @@ class KonfirmasiController extends Controller
         $request->validate(['decision' => ['required', 'in:setuju']]);
 
         try {
-            $termin = $links->consume($token, ConfirmationLink::KONFIRMASI_TERMIN, function ($t) use ($request, $flow) {
+            $email = $this->verifyCounterparty($request, $links->resolve($token, ConfirmationLink::KONFIRMASI_TERMIN), $links);
+            $termin = $links->consume($token, ConfirmationLink::KONFIRMASI_TERMIN, function ($t) use ($request, $flow, $email) {
                 $termin = Termin::with('agreement')->findOrFail($t->target_id);
-                $flow->confirm($termin, $termin->agreement->counterpartyRole(), $request->ip(), $request->userAgent());
+                try {
+                    $flow->confirm($termin, $termin->agreement->counterpartyRole(), $request->ip(), $request->userAgent(), $email);
+                } catch (ValidationException) { // termin tidak lagi bisa ditutup; used_at ikut dibatalkan
+                    throw new LinkException('target');
+                }
 
                 return $termin;
             });
         } catch (LinkException $e) {
             return $this->invalid($e);
-        } catch (ValidationException) { // termin tidak lagi bisa ditutup; used_at ikut dibatalkan
-            return $this->invalid(new LinkException('target'));
         }
 
         return $this->noStore(response()->view('konfirmasi.selesai', ['decision' => 'setuju', 'termin' => $termin]));
+    }
+
+    /** Kirim kode verifikasi ke email pihak lawan. Pembuat hanya tahu tautannya, bukan kodenya. */
+    public function sendCode(Request $request, string $token, ConfirmationLink $links): RedirectResponse|Response
+    {
+        try {
+            $t = $links->resolve($token, $links->purposeOf($token) ?? ConfirmationLink::KONFIRMASI_VERSI);
+            $agreement = $this->agreementOf($t);
+            $this->rejectCreator($request, $agreement);
+        } catch (LinkException $e) {
+            return $this->invalid($e);
+        }
+        abort_unless($agreement->counterparty_email !== null, 404);
+
+        $back = redirect()->to($this->signed('konfirmasi.show', $token, $t));
+        // Per alamat, bukan per tautan: membatasi tebakan kode sekaligus mencegah email orang dibanjiri.
+        $key = 'kode-email:'.hash('sha256', $agreement->counterparty_email);
+        if (RateLimiter::tooManyAttempts($key, self::MAX_CODES_PER_HOUR)) {
+            return $back->withErrors(['kode' => 'Terlalu banyak kode diminta. Coba lagi dalam '.ceil(RateLimiter::availableIn($key) / 60).' menit.']);
+        }
+        RateLimiter::hit($key, 3600);
+
+        try {
+            $links->sendCode($t, $agreement);
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            return $back->withErrors(['kode' => 'Kode gagal dikirim. Coba lagi sebentar lagi.']);
+        }
+
+        return $back->with(['kode_terkirim' => true, 'status' => 'Kode dikirim. Cek kotak masuk dan folder spam.']);
+    }
+
+    private function agreementOf(ConfirmationToken $t): Agreement
+    {
+        return $t->purpose === ConfirmationLink::KONFIRMASI_TERMIN
+            ? Termin::findOrFail($t->target_id)->agreement
+            : AgreementVersion::findOrFail($t->target_id)->agreement;
+    }
+
+    private function isCreator(Request $request, Agreement $agreement): bool
+    {
+        return $request->user()?->id === $agreement->user_id;
+    }
+
+    private function rejectCreator(Request $request, Agreement $agreement): void
+    {
+        if ($this->isCreator($request, $agreement)) {
+            throw new LinkException('pembuat');
+        }
+    }
+
+    private function signed(string $route, string $token, ConfirmationToken $t): string
+    {
+        return URL::temporarySignedRoute($route, $t->expires_at, ['token' => $token]);
+    }
+
+    /** @return array{isCreator: bool, email: ?string, kodeUrl: string} data langkah verifikasi untuk halaman pihak lawan */
+    private function identity(Request $request, string $token, ConfirmationToken $t, Agreement $agreement): array
+    {
+        return [
+            'isCreator' => $this->isCreator($request, $agreement),
+            'email' => $agreement->maskedCounterpartyEmail(),
+            'kodeUrl' => $this->signed('konfirmasi.kode', $token, $t),
+        ];
+    }
+
+    /** Email yang terbukti dikuasai pengirim, atau null bila kesepakatan ini tidak memakai verifikasi email. */
+    private function verifyCounterparty(Request $request, ConfirmationToken $t, ConfirmationLink $links): ?string
+    {
+        $agreement = $this->agreementOf($t);
+        $this->rejectCreator($request, $agreement);
+
+        $email = $agreement->counterparty_email;
+        if ($email !== null && ! $links->codeMatches($t, $email, trim((string) $request->string('kode')))) {
+            // Referer dimatikan di halaman ini, jadi tujuan kembali disebut eksplisit.
+            throw ValidationException::withMessages(['kode' => 'Kode salah atau sudah tidak berlaku. Setelah '.ConfirmationLink::MAX_CODE_ATTEMPTS.' kali salah, minta kode baru.'])
+                ->redirectTo($request->fullUrl());
+        }
+
+        return $email;
     }
 
     public function foto(string $token, string $photo, ConfirmationLink $links)
@@ -131,7 +224,7 @@ class KonfirmasiController extends Controller
 
     private function invalid(LinkException $e): Response
     {
-        $status = $e->reason === 'tidak_ditemukan' ? 404 : 410;
+        $status = ['tidak_ditemukan' => 404, 'pembuat' => 403][$e->reason] ?? 410;
 
         return $this->noStore(response()->view('konfirmasi.tidak-berlaku', ['reason' => $e->reason], $status));
     }
